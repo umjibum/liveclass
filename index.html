@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>엄지범 교수의 LiveClass · 올인원 강의 참여 플랫폼</title>
+  <title>엄지범 교수의 LiveClass · 실시간 강의 참여 플랫폼</title>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/wordcloud2.js/1.2.2/wordcloud2.min.js"></script>
@@ -45,12 +45,12 @@
 
     /* 모달 */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55); z-index: 999;
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); z-index: 999;
       display: flex; align-items: center; justify-content: center; padding: 20px;
     }
     .modal-card {
-      background: #fff; border-radius: 20px; max-width: 540px; width: 100%; padding: 28px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 16px;
+      background: #fff; border-radius: 20px; max-width: 440px; width: 100%; padding: 28px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.22); display: flex; flex-direction: column; gap: 14px;
     }
 
     /* 1. 대시보드 */
@@ -194,8 +194,8 @@
     }
     #present-qr { background: #fff; padding: 14px; border-radius: 16px; }
 
-    /* 4. 학생 참여 화면 */
-    #student-view { max-width: 480px; width: 100%; margin: 24px auto; padding: 0 18px; }
+    /* 4. 학생 기본 접속 화면 */
+    #student-view { max-width: 480px; width: 100%; margin: 28px auto; padding: 0 18px; }
     .st-card { background: var(--card); border-radius: 22px; padding: 28px 22px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); }
     .st-input { width: 100%; padding: 14px 16px; border: 1.5px solid #cbd5e1; border-radius: 12px; font-size: 16px; margin-bottom: 10px; }
     .st-choice {
@@ -210,42 +210,97 @@
 </head>
 <body>
 
-  <!-- ==================== 0. 구글 시트 연동 설정 모달 (보급용) ==================== -->
-  <div id="settings-modal" class="modal-backdrop hidden">
+  <!-- ==================== 0. 교수자 인증(PIN) 모달 ==================== -->
+  <div id="admin-login-modal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <h3 style="font-size:19px; font-weight:900; color:var(--primary);">⚙️ Google Sheets 서버 연결 설정</h3>
-        <button onclick="closeSettingsModal()" style="padding:4px 10px;">✕</button>
+        <h3 style="font-size:19px; font-weight:900; color:var(--primary);">🔒 교수자 대시보드 인증</h3>
+        <button onclick="closeAdminModal()" style="padding:4px 10px;">✕</button>
       </div>
-      <p style="font-size:13.5px; color:var(--muted); line-height:1.55;">
-        본인의 Google Apps Script 웹 앱 URL을 입력하면 모든 수업 데이터와 학생 응답이 <b>본인의 구글 시트</b>에만 독립적으로 저장됩니다.
+      <p style="font-size:13.5px; color:var(--muted); line-height:1.5;">
+        퀴즈 문항, 정답 및 팀 편성 관리는 교수자 인증 후 열람할 수 있습니다.
       </p>
       <div>
-        <label style="font-size:12.5px; font-weight:800; color:var(--muted); display:block; margin-bottom:6px;">Apps Script 웹 앱 URL (https://script.google.com/macros/s/.../exec)</label>
-        <input type="text" id="custom-script-url-input" class="ed-input" style="font-size:13.5px;" placeholder="https://script.google.com/macros/s/.../exec" />
+        <label style="font-size:12.5px; font-weight:800; color:var(--muted); display:block; margin-bottom:6px;">교수자 비밀번호 (PIN)</label>
+        <input type="password" id="admin-pin-input" class="ed-input" placeholder="비밀번호 입력 (기본값: 1234)" onkeydown="if(event.key==='Enter') verifyAdminLogin()" />
       </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:4px;">
-        <button onclick="resetCustomScriptUrl()" style="font-size:12.5px;">기본값 복원</button>
-        <div style="display:flex; gap:8px;">
-          <button onclick="closeSettingsModal()">취소</button>
-          <button class="primary" onclick="saveCustomScriptUrl()">저장 및 연결</button>
-        </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+        <button onclick="closeAdminModal()">취소</button>
+        <button class="primary" id="admin-login-submit" onclick="verifyAdminLogin()">잠금 해제</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== 1. 과목별 대시보드 화면 ==================== -->
+  <!-- ==================== 1. 학생 기본 접속 화면 (기본 랜딩) ==================== -->
+  <div id="student-view">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <span style="font-size:15px; font-weight:900; color:var(--primary);">🎓 엄지범 교수의 LiveClass</span>
+      <button onclick="openAdminModal()" style="padding:6px 12px; font-size:12px; color:var(--muted);">🔒 교수자 로그인</button>
+    </div>
+
+    <div class="st-card" id="st-join-card">
+      <div style="font-size:13px; font-weight:800; color:var(--accent); margin-bottom:6px;">실시간 수업 참여</div>
+      <h2 style="font-size:21px; font-weight:800; margin-bottom:16px;">수업 입장 정보 입력</h2>
+      <div id="st-manual-session-box">
+        <label style="font-size:12.5px; font-weight:800; color:var(--muted); display:block; margin-bottom:5px;">참여 세션 코드 (QR 스캔 시 자동 입력)</label>
+        <input type="text" id="st-session-input" class="st-input" placeholder="예: ses_123456" />
+      </div>
+      <label style="font-size:12.5px; font-weight:800; color:var(--muted); display:block; margin-bottom:5px;">학번 / 이름</label>
+      <input type="text" id="st-nick" class="st-input" placeholder="예: 20271234 홍길동" maxlength="18" />
+      <button class="primary" style="width:100%; padding:15px; font-size:16px; margin-top:4px;" onclick="studentJoin()">입장하기</button>
+    </div>
+
+    <div class="st-card hidden" id="st-play-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <span class="type-pill pill-quiz" id="st-mode-pill">QUIZ</span>
+        <span style="font-size:13px; font-weight:700; color:var(--muted);" id="st-me"></span>
+      </div>
+      <div style="font-size:20px; font-weight:800; line-height:1.4; margin-bottom:18px;" id="st-q-title"></div>
+
+      <div id="st-wc-form" class="hidden">
+        <input type="text" id="st-w1" class="st-input" placeholder="단어 1 (필수)" maxlength="20" />
+        <input type="text" id="st-w2" class="st-input" placeholder="단어 2 (선택)" maxlength="20" />
+        <input type="text" id="st-w3" class="st-input" placeholder="단어 3 (선택)" maxlength="20" />
+        <button class="primary" id="st-wc-submit" style="width:100%; padding:15px; font-size:16px;" onclick="submitStWc()">제출하기</button>
+      </div>
+
+      <div id="st-quiz-form" class="hidden">
+        <button class="st-choice" style="background:var(--c0)" onclick="submitStQuiz(0)"><span>①</span> <span id="st-opt0"></span></button>
+        <button class="st-choice" style="background:var(--c1)" onclick="submitStQuiz(1)"><span>②</span> <span id="st-opt1"></span></button>
+        <button class="st-choice" style="background:var(--c2)" onclick="submitStQuiz(2)"><span>③</span> <span id="st-opt2"></span></button>
+        <button class="st-choice" style="background:var(--c3)" onclick="submitStQuiz(3)"><span>④</span> <span id="st-opt3"></span></button>
+      </div>
+
+      <div id="st-eval-form" class="hidden">
+        <label style="font-size:13px; font-weight:800; color:var(--muted); display:block; margin-bottom:6px;">평가할 발표 팀 선택</label>
+        <select id="st-eval-team-select" class="st-input" style="font-weight:700;" onchange="renderStEvalCriteria()"></select>
+        <div id="st-eval-criteria-list" style="display:flex; flex-direction:column; gap:14px; margin:12px 0;"></div>
+        <label style="font-size:13px; font-weight:800; color:var(--muted); display:block; margin-bottom:6px;">피드백 코멘트 (선택)</label>
+        <input type="text" id="st-eval-comment" class="st-input" placeholder="잘한 점이나 보완할 점을 한 줄로 남겨주세요" maxlength="100" />
+        <button class="success" id="st-eval-submit-btn" style="width:100%; padding:15px; font-size:16px; margin-top:6px;" onclick="submitStEval()">평가 제출하기</button>
+        <div id="st-eval-done-banner" class="hidden" style="margin-top:12px; padding:12px; border-radius:10px; background:#dcfce7; color:#166534; font-size:14px; font-weight:700; text-align:center;"></div>
+      </div>
+
+      <div id="st-wait-box" class="hidden" style="text-align:center; padding:28px 10px;">
+        <div style="font-size:44px; margin-bottom:10px;" id="st-wait-emoji">⏳</div>
+        <div style="font-size:18px; font-weight:800; margin-bottom:6px;" id="st-wait-head">입장 완료! 대기 중</div>
+        <div style="font-size:14px; color:var(--muted);" id="st-wait-sub">교수님이 활동을 시작하면 화면이 자동으로 바뀝니다.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 교수자 전용 대시보드 (PIN 인증 후 노출) ==================== -->
   <div id="dashboard-view" class="hidden">
     <header class="topbar">
       <div>
-        <div class="brand-title">🎓 엄지범 교수의 LiveClass</div>
-        <div class="brand-sub">워드클라우드 · 퀴즈 · 팀편성 · 발표자룰렛 · 팀발표평가 <span id="sync-status" style="color:#059669; margin-left:8px;">● 연결 확인 중</span></div>
+        <div class="brand-title">🎓 엄지범 교수의 LiveClass <span style="font-size:11px; background:#dcfce7; color:#166534; padding:3px 8px; border-radius:6px;">교수자 인증됨</span></div>
+        <div class="brand-sub">워드클라우드 · 퀴즈 · 팀편성 · 발표자룰렛 · 팀발표평가 <span id="sync-status" style="color:#059669; margin-left:8px;">● 연결됨</span></div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
-        <button onclick="openSettingsModal()">⚙️ 시트 연결 설정</button>
-        <button onclick="exportBackup()">백업 파일 저장(.json)</button>
+        <button onclick="exportBackup()">백업 저장(.json)</button>
         <button onclick="document.getElementById('import-file').click()">백업 불러오기</button>
         <input type="file" id="import-file" accept=".json" class="hidden" onchange="importBackup(event)" />
+        <button class="danger" onclick="logoutAdmin()">잠금 (로그아웃)</button>
       </div>
     </header>
 
@@ -280,18 +335,16 @@
           <button class="sub-tab" id="tab-rankings" onclick="switchDashTab('rankings')">🏆 지난 순위 & 누적 랭킹</button>
         </div>
 
-        <!-- 탭 1: 수업 활동 세트 -->
         <div id="dash-sets-panel">
           <div class="set-grid" id="set-grid"></div>
         </div>
 
-        <!-- 탭 2: 스마트 팀 편성 도구 -->
         <div id="dash-teams-panel" class="hidden" style="margin-top:16px;">
           <div style="display:grid; grid-template-columns: 320px 1fr; gap:20px;">
             <div class="panel-box">
               <h3 style="font-size:17px; font-weight:800; margin-bottom:8px;">1. 수강생 명단 입력</h3>
               <p style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">한 줄에 한 명씩 입력하거나 엑셀 출석부 열을 복사해 붙여넣으세요.</p>
-              <textarea id="roster-textarea" rows="12" class="ed-input" style="font-size:14px; line-height:1.5;" placeholder="홍길동&#10;김철수&#10;이영희&#10;박민수"></textarea>
+              <textarea id="roster-textarea" rows="12" class="ed-input" style="font-size:14px; line-height:1.5;" placeholder="홍길동&#10;김철수&#10;이영희"></textarea>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
                 <span style="font-size:13px; font-weight:700; color:var(--primary);">총 <span id="roster-count">0</span>명</span>
                 <button class="primary" onclick="saveRoster()">명단 저장</button>
@@ -318,7 +371,6 @@
           </div>
         </div>
 
-        <!-- 탭 3: 오늘의 발표자 룰렛 -->
         <div id="dash-roulette-panel" class="hidden" style="margin-top:16px;">
           <div class="panel-box">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
@@ -362,7 +414,6 @@
           </div>
         </div>
 
-        <!-- 탭 4: 지난 순위 & 학기 누적 랭킹 -->
         <div id="dash-rankings-panel" class="hidden">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
             <span style="font-size:13.5px; color:var(--muted); font-weight:600;">* Google Sheets에 기록된 해당 과목의 모든 퀴즈 점수를 자동 합산합니다.</span>
@@ -384,7 +435,7 @@
     </div>
   </div>
 
-  <!-- ==================== 2. 세트 상세 수정 화면 (EDITOR) ==================== -->
+  <!-- ==================== 3. 세트 상세 수정 화면 ==================== -->
   <div id="editor-view" class="hidden">
     <header class="topbar">
       <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
@@ -476,7 +527,7 @@
     </div>
   </div>
 
-  <!-- ==================== 3. 프레젠테이션 발표 화면 ==================== -->
+  <!-- ==================== 4. 프레젠테이션 발표 화면 ==================== -->
   <div id="present-view" class="hidden">
     <div class="present-top">
       <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
@@ -500,7 +551,7 @@
         <div>
           <div class="stage-q" id="p-title">질문 제목</div>
 
-          <!-- 3-0. 퀴즈 입장 대기실 -->
+          <!-- 4-0. 퀴즈 입장 대기실 -->
           <div id="p-lobby-box" class="hidden">
             <div class="lobby-grid">
               <div class="lobby-qr-box">
@@ -509,7 +560,9 @@
                 <div style="font-size:13px; color:var(--muted); line-height:1.5;">
                   스마트폰 카메라로 QR코드를 스캔하고<br><b>학번/이름</b>을 입력해 입장해 주세요.
                 </div>
-                <button onclick="copyJoinLink()" style="width:100%; font-size:13px;">참여 링크 복사</button>
+                <div style="font-size:12px; background:#fff; padding:6px 12px; border-radius:8px; border:1px solid #cbd5e1;">
+                  세션 코드: <strong id="lobby-code-text" style="color:var(--accent);"></strong>
+                </div>
               </div>
               <div class="lobby-users-box">
                 <div>
@@ -530,12 +583,12 @@
             </div>
           </div>
 
-          <!-- 3-A. 워드클라우드 캔버스 -->
+          <!-- 4-A. 워드클라우드 캔버스 -->
           <div id="p-wc-box" class="hidden" style="height:390px; position:relative;">
             <canvas id="p-wc-canvas" style="width:100%; height:100%;"></canvas>
           </div>
 
-          <!-- 3-B. 퀴즈 보기 및 정답 막대 -->
+          <!-- 4-B. 퀴즈 보기 및 정답 막대 -->
           <div id="p-quiz-box" class="hidden">
             <div class="p-grid">
               <div class="p-opt" id="p-card-0">
@@ -557,18 +610,18 @@
             </div>
           </div>
 
-          <!-- 3-C. 중간 순위표 -->
+          <!-- 4-C. 중간 순위표 -->
           <div id="p-mid-rank-box" class="hidden">
             <div class="rank-list" id="p-mid-rank-list"></div>
           </div>
 
-          <!-- 3-D. 최종 시상식 -->
+          <!-- 4-D. 최종 시상식 -->
           <div id="p-final-box" class="hidden">
             <div class="podium-wrap" id="p-podium"></div>
             <div class="rank-list" id="p-final-list" style="margin-top:16px; max-height:200px; overflow-y:auto;"></div>
           </div>
 
-          <!-- 3-E. 팀 발표 실시간 평가 집계 화면 -->
+          <!-- 4-E. 팀 발표 실시간 평가 집계 화면 -->
           <div id="p-eval-box" class="hidden">
             <div style="font-size:14px; color:var(--muted); margin-bottom:12px;">
               * 학생들이 스마트폰에서 발표 팀을 선택해 채점하면 실시간 평균 점수와 코멘트가 자동 집계됩니다.
@@ -588,7 +641,6 @@
         </div>
       </div>
 
-      <!-- 우측 고정 QR 패널 -->
       <aside class="qr-aside" id="side-qr-aside">
         <div style="font-size:16px; font-weight:800;">📱 스마트폰 참여 QR</div>
         <div id="present-qr"></div>
@@ -600,75 +652,13 @@
     </div>
   </div>
 
-  <!-- ==================== 4. 학생 참여 화면 ==================== -->
-  <div id="student-view" class="hidden">
-    <div style="text-align:center; margin-bottom:14px;">
-      <span style="font-size:14px; font-weight:900; color:var(--primary);">🎓 엄지범 교수의 LiveClass</span>
-    </div>
-
-    <div class="st-card" id="st-join-card">
-      <div style="font-size:13px; font-weight:800; color:var(--accent); margin-bottom:6px;">실시간 수업 참여</div>
-      <h2 style="font-size:21px; font-weight:800; margin-bottom:16px;">학번 / 이름을 입력하세요</h2>
-      <input type="text" id="st-nick" class="st-input" placeholder="예: 20261234 홍길동" maxlength="18" />
-      <button class="primary" style="width:100%; padding:15px; font-size:16px;" onclick="studentJoin()">입장하기</button>
-    </div>
-
-    <div class="st-card hidden" id="st-play-card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <span class="type-pill pill-quiz" id="st-mode-pill">QUIZ</span>
-        <span style="font-size:13px; font-weight:700; color:var(--muted);" id="st-me"></span>
-      </div>
-      <div style="font-size:20px; font-weight:800; line-height:1.4; margin-bottom:18px;" id="st-q-title"></div>
-
-      <div id="st-wc-form" class="hidden">
-        <input type="text" id="st-w1" class="st-input" placeholder="단어 1 (필수)" maxlength="20" />
-        <input type="text" id="st-w2" class="st-input" placeholder="단어 2 (선택)" maxlength="20" />
-        <input type="text" id="st-w3" class="st-input" placeholder="단어 3 (선택)" maxlength="20" />
-        <button class="primary" id="st-wc-submit" style="width:100%; padding:15px; font-size:16px;" onclick="submitStWc()">제출하기</button>
-      </div>
-
-      <div id="st-quiz-form" class="hidden">
-        <button class="st-choice" style="background:var(--c0)" onclick="submitStQuiz(0)"><span>①</span> <span id="st-opt0"></span></button>
-        <button class="st-choice" style="background:var(--c1)" onclick="submitStQuiz(1)"><span>②</span> <span id="st-opt1"></span></button>
-        <button class="st-choice" style="background:var(--c2)" onclick="submitStQuiz(2)"><span>③</span> <span id="st-opt2"></span></button>
-        <button class="st-choice" style="background:var(--c3)" onclick="submitStQuiz(3)"><span>④</span> <span id="st-opt3"></span></button>
-      </div>
-
-      <div id="st-eval-form" class="hidden">
-        <label style="font-size:13px; font-weight:800; color:var(--muted); display:block; margin-bottom:6px;">평가할 발표 팀 선택</label>
-        <select id="st-eval-team-select" class="st-input" style="font-weight:700;" onchange="renderStEvalCriteria()"></select>
-        <div id="st-eval-criteria-list" style="display:flex; flex-direction:column; gap:14px; margin:12px 0;"></div>
-        <label style="font-size:13px; font-weight:800; color:var(--muted); display:block; margin-bottom:6px;">피드백 코멘트 (선택)</label>
-        <input type="text" id="st-eval-comment" class="st-input" placeholder="잘한 점이나 보완할 점을 한 줄로 남겨주세요" maxlength="100" />
-        <button class="success" id="st-eval-submit-btn" style="width:100%; padding:15px; font-size:16px; margin-top:6px;" onclick="submitStEval()">평가 제출하기</button>
-        <div id="st-eval-done-banner" class="hidden" style="margin-top:12px; padding:12px; border-radius:10px; background:#dcfce7; color:#166534; font-size:14px; font-weight:700; text-align:center;"></div>
-      </div>
-
-      <div id="st-wait-box" class="hidden" style="text-align:center; padding:28px 10px;">
-        <div style="font-size:44px; margin-bottom:10px;" id="st-wait-emoji">⏳</div>
-        <div style="font-size:18px; font-weight:800; margin-bottom:6px;" id="st-wait-head">입장 완료! 대기 중</div>
-        <div style="font-size:14px; color:var(--muted);" id="st-wait-sub">교수님이 퀴즈를 시작하면 문제가 자동으로 나타납니다.</div>
-      </div>
-    </div>
-  </div>
-
   <script>
-    // ★ 교수님 본인의 Google Apps Script 웹 앱 URL을 아래에 붙여넣으세요 ★
-    const DEFAULT_SCRIPT_URL = '여기에_APPS_SCRIPT_웹앱_URL_붙여넣기';
+    // ★ 발급받으신 Google Apps Script 웹 앱 URL을 아래에 붙여넣으세요 ★
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyEC9hvjwMr77RYIV7zC1CfJYcZXmQsugRfvsy6vf__fvZS9ao52qyuMLBg5KIn8NO5/exec';
 
     const params = new URLSearchParams(window.location.search);
-    const isStudent = params.get('role') === 'student';
-    const urlSession = params.get('s') || '';
-
-    // 학생 접속 시 URL의 api 파라미터가 있으면 해당 교수님 시트로 자동 연결
-    function getActiveScriptUrl() {
-      if (isStudent && params.get('api')) {
-        try { return decodeURIComponent(atob(params.get('api'))); } catch (e) {}
-      }
-      const saved = localStorage.getItem('lc_custom_script_url');
-      if (saved && saved.startsWith('http')) return saved;
-      return DEFAULT_SCRIPT_URL;
-    }
+    let currentSessionId = params.get('s') || '';
+    let verifiedAdminPin = sessionStorage.getItem('lc_verified_pin') || '';
 
     const DEFAULT_LIBRARY = {
       courses: [
@@ -721,8 +711,8 @@
       ]
     };
 
-    let library = JSON.parse(localStorage.getItem('lc_lib_v6') || 'null') || DEFAULT_LIBRARY;
-    let activeCourseId = library.courses[0]?.id || '';
+    let library = DEFAULT_LIBRARY;
+    let activeCourseId = '';
     let activeSetId = '';
     let editQIdx = 0;
 
@@ -751,84 +741,104 @@
     let stLiveState = null;
     let stCurrentScores = [];
 
-    if (isStudent) {
-      document.getElementById('student-view').classList.remove('hidden');
-      if (stNick) document.getElementById('st-nick').value = stNick;
-    } else {
+    if (stNick) document.getElementById('st-nick').value = stNick;
+    if (currentSessionId) {
+      document.getElementById('st-session-input').value = currentSessionId;
+      document.getElementById('st-manual-session-box').classList.add('hidden');
+    }
+
+    if (verifiedAdminPin && !params.get('s')) {
+      unlockAdminDashboard(verifiedAdminPin, true);
+    }
+
+    // ==================== 0. 교수자 PIN 인증 ====================
+    function openAdminModal() {
+      document.getElementById('admin-pin-input').value = '';
+      document.getElementById('admin-login-modal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('admin-pin-input').focus(), 50);
+    }
+    function closeAdminModal() {
+      document.getElementById('admin-login-modal').classList.add('hidden');
+    }
+
+    async function verifyAdminLogin() {
+      const pin = document.getElementById('admin-pin-input').value.trim();
+      if (!pin) return alert('비밀번호를 입력해 주세요.');
+
+      if (!SCRIPT_URL.startsWith('http')) {
+        if (pin === '1234') unlockAdminDashboard(pin, false);
+        else alert('비밀번호가 일치하지 않습니다.');
+        return;
+      }
+
+      const btn = document.getElementById('admin-login-submit');
+      btn.disabled = true;
+      btn.textContent = '확인 중...';
+
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=auth_and_get_library&pin=${encodeURIComponent(pin)}`);
+        const data = await res.json();
+        if (data.status === 'unauthorized') {
+          alert('비밀번호가 일치하지 않습니다.');
+        } else {
+          if (data.status === 'success' && data.library?.courses?.length) {
+            library = data.library;
+          }
+          unlockAdminDashboard(pin, false);
+        }
+      } catch (e) {
+        alert('서버 통신 중 오류가 발생했습니다.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '잠금 해제';
+      }
+    }
+
+    async function unlockAdminDashboard(pin, isReload) {
+      verifiedAdminPin = pin;
+      sessionStorage.setItem('lc_verified_pin', pin);
+      closeAdminModal();
+
+      document.getElementById('student-view').classList.add('hidden');
       document.getElementById('dashboard-view').classList.remove('hidden');
-      updateSyncBadge();
+
+      if (isReload && SCRIPT_URL.startsWith('http')) {
+        try {
+          const res = await fetch(`${SCRIPT_URL}?action=auth_and_get_library&pin=${encodeURIComponent(pin)}`);
+          const data = await res.json();
+          if (data.status === 'success' && data.library?.courses?.length) {
+            library = data.library;
+          }
+        } catch (e) {}
+      }
+
+      activeCourseId = library.courses[0]?.id || '';
       renderDashboard();
-      loadLibraryFromCloud();
     }
 
-    function updateSyncBadge() {
-      const url = getActiveScriptUrl();
-      const el = document.getElementById('sync-status');
-      if (url && url.startsWith('http')) {
-        el.textContent = '● Google Sheets 연결됨';
-        el.style.color = '#059669';
-      } else {
-        el.textContent = '⚠ 시트 URL 미연결 (우측 설정 버튼 클릭)';
-        el.style.color = '#d97706';
-      }
-    }
-
-    // ==================== 0. 시트 연결 설정 모달 ====================
-    function openSettingsModal() {
-      const current = localStorage.getItem('lc_custom_script_url') || (DEFAULT_SCRIPT_URL.startsWith('http') ? DEFAULT_SCRIPT_URL : '');
-      document.getElementById('custom-script-url-input').value = current;
-      document.getElementById('settings-modal').classList.remove('hidden');
-    }
-    function closeSettingsModal() {
-      document.getElementById('settings-modal').classList.add('hidden');
-    }
-    function saveCustomScriptUrl() {
-      const val = document.getElementById('custom-script-url-input').value.trim();
-      if (val && !val.startsWith('https://script.google.com/')) {
-        return alert('올바른 Google Apps Script 웹 앱 URL(https://script.google.com/...)을 입력해 주세요.');
-      }
-      localStorage.setItem('lc_custom_script_url', val);
-      closeSettingsModal();
-      updateSyncBadge();
-      loadLibraryFromCloud();
-      alert('Google Sheets 연결 주소가 저장되었습니다.');
-    }
-    function resetCustomScriptUrl() {
-      localStorage.removeItem('lc_custom_script_url');
-      closeSettingsModal();
-      updateSyncBadge();
+    function logoutAdmin() {
+      verifiedAdminPin = '';
+      sessionStorage.removeItem('lc_verified_pin');
+      library = DEFAULT_LIBRARY;
+      document.getElementById('dashboard-view').classList.add('hidden');
+      document.getElementById('editor-view').classList.add('hidden');
+      document.getElementById('present-view').classList.add('hidden');
+      document.getElementById('student-view').classList.remove('hidden');
     }
 
     async function saveLibrary() {
-      localStorage.setItem('lc_lib_v6', JSON.stringify(library));
-      const apiUrl = getActiveScriptUrl();
-      if (!apiUrl.startsWith('http')) return;
+      if (!SCRIPT_URL.startsWith('http') || !verifiedAdminPin) return;
       const statusEl = document.getElementById('sync-status');
-      statusEl.textContent = '↻ 클라우드 저장 중...';
+      statusEl.textContent = '↻ 저장 중...';
       try {
-        await fetch(apiUrl, {
+        await fetch(SCRIPT_URL, {
           method: 'POST',
-          body: JSON.stringify({ action: 'save_library', library })
+          body: JSON.stringify({ action: 'save_library', pin: verifiedAdminPin, library })
         });
         statusEl.textContent = '● Google Sheets 동기화 완료';
       } catch (e) {
-        statusEl.textContent = '⚠ 오프라인 저장됨';
+        statusEl.textContent = '⚠ 저장 오류';
       }
-    }
-
-    async function loadLibraryFromCloud() {
-      const apiUrl = getActiveScriptUrl();
-      if (!apiUrl.startsWith('http')) return;
-      try {
-        const res = await fetch(`${apiUrl}?action=get_library`);
-        const data = await res.json();
-        if (data.status === 'success' && data.library?.courses?.length) {
-          library = data.library;
-          localStorage.setItem('lc_lib_v6', JSON.stringify(library));
-          if (!library.courses.find(c => c.id === activeCourseId)) activeCourseId = library.courses[0].id;
-          renderDashboard();
-        }
-      } catch (e) {}
     }
 
     // ==================== 1. 대시보드 & 4대 탭 ====================
@@ -1130,10 +1140,9 @@
       if (!course) return;
       const cumEl = document.getElementById('cumulative-rank-container');
       const pastEl = document.getElementById('past-sessions-container');
-      const apiUrl = getActiveScriptUrl();
 
-      if (!apiUrl.startsWith('http')) {
-        cumEl.innerHTML = '<div style="color:var(--muted); font-size:14px;">상단 [⚙️ 시트 연결 설정]에서 Google Apps Script URL을 연결하면 실시간 누적 랭킹이 표시됩니다.</div>';
+      if (!SCRIPT_URL.startsWith('http')) {
+        cumEl.innerHTML = '<div style="color:var(--muted); font-size:14px;">Google Apps Script URL을 연결하면 실시간 누적 랭킹이 표시됩니다.</div>';
         pastEl.innerHTML = '';
         return;
       }
@@ -1142,7 +1151,7 @@
       pastEl.innerHTML = '집계 중...';
 
       try {
-        const res = await fetch(`${apiUrl}?action=get_course_rankings&courseName=${encodeURIComponent(course.name)}`);
+        const res = await fetch(`${SCRIPT_URL}?action=get_course_rankings&pin=${encodeURIComponent(verifiedAdminPin)}&courseName=${encodeURIComponent(course.name)}`);
         const data = await res.json();
         if (data.status !== 'success') return;
 
@@ -1434,12 +1443,7 @@
 
     // ==================== 3. 프레젠테이션 발표 화면 ====================
     function buildJoinUrl() {
-      const base = `${window.location.origin}${window.location.pathname}?role=student&s=${liveSessionId}`;
-      const apiUrl = getActiveScriptUrl();
-      if (apiUrl && apiUrl.startsWith('http') && apiUrl !== DEFAULT_SCRIPT_URL) {
-        return `${base}&api=${encodeURIComponent(btoa(apiUrl))}`;
-      }
-      return base;
+      return `${window.location.origin}${window.location.pathname}?s=${liveSessionId}`;
     }
 
     function quickLaunch(setId) {
@@ -1448,17 +1452,11 @@
     }
 
     function launchSession() {
-      const apiUrl = getActiveScriptUrl();
-      if (!apiUrl || !apiUrl.startsWith('http')) {
-        openSettingsModal();
-        return alert('먼저 Google Apps Script 웹 앱 URL을 설정해 주세요.');
-      }
-
       liveCourse = getCourse();
       liveSet = getActiveSet();
       if (!liveCourse || !liveSet) return;
 
-      liveSessionId = 'ses_' + Date.now().toString(36);
+      liveSessionId = 'ses_' + Math.floor(100000 + Math.random() * 900000);
       qIdx = 0;
       phase = liveSet.mode === 'quiz' ? 'lobby' : 'voting';
       lastWcHash = '';
@@ -1469,6 +1467,7 @@
       document.getElementById('present-view').classList.remove('hidden');
 
       document.getElementById('p-course-badge').textContent = `${liveCourse.name} · ${liveSet.title}`;
+      document.getElementById('lobby-code-text').textContent = liveSessionId;
 
       const joinUrl = buildJoinUrl();
 
@@ -1675,8 +1674,8 @@
     }
 
     async function syncPresentState() {
-      const apiUrl = getActiveScriptUrl();
-      if (!apiUrl.startsWith('http')) return;
+      if (!SCRIPT_URL.startsWith('http')) return;
+      const qObj = liveSet.mode === 'quiz' ? liveSet.questions[qIdx] : null;
       const state = {
         courseName: liveCourse.name,
         setTitle: liveSet.title,
@@ -1685,23 +1684,25 @@
         phase: phase,
         qIndex: qIdx,
         wcQuestion: liveSet.wcQuestion || '',
-        question: liveSet.mode === 'quiz' ? liveSet.questions[qIdx] : null,
+        question: qObj ? { q: qObj.q, options: qObj.options, timer: qObj.timer } : null,
+        serverAnswer: qObj ? qObj.ans : undefined,
+        serverPoints: qObj ? qObj.points : undefined,
+        serverTimer: qObj ? qObj.timer : undefined,
         evalTeams: liveSet.evalTeams || [],
         evalCriteria: liveSet.evalCriteria || []
       };
       try {
-        await fetch(apiUrl, {
+        await fetch(SCRIPT_URL, {
           method: 'POST',
-          body: JSON.stringify({ action: 'sync_state', session: liveSessionId, state })
+          body: JSON.stringify({ action: 'sync_state', pin: verifiedAdminPin, session: liveSessionId, state })
         });
       } catch (e) {}
     }
 
     async function pollPresentResults() {
-      const apiUrl = getActiveScriptUrl();
-      if (!apiUrl.startsWith('http')) return;
+      if (!SCRIPT_URL.startsWith('http')) return;
       try {
-        const res = await fetch(`${apiUrl}?action=get_results&session=${liveSessionId}&mode=${liveSet.mode}&qIndex=${qIdx}`);
+        const res = await fetch(`${SCRIPT_URL}?action=get_results&pin=${encodeURIComponent(verifiedAdminPin)}&session=${liveSessionId}&mode=${liveSet.mode}&qIndex=${qIdx}`);
         const data = await res.json();
         if (data.status !== 'success') return;
 
@@ -1818,8 +1819,12 @@
 
     // ==================== 4. 학생 참여 화면 ====================
     async function studentJoin() {
+      const sesCode = document.getElementById('st-session-input').value.trim();
       const nick = document.getElementById('st-nick').value.trim();
+      if (!sesCode) return alert('참여 세션 코드를 입력하거나 QR코드로 접속해 주세요.');
       if (!nick) return alert('학번 또는 이름을 입력해 주세요.');
+
+      currentSessionId = sesCode;
       stNick = nick;
       localStorage.setItem('lc_st_nick', nick);
 
@@ -1827,12 +1832,11 @@
       document.getElementById('st-play-card').classList.remove('hidden');
       document.getElementById('st-me').textContent = stNick;
 
-      const apiUrl = getActiveScriptUrl();
-      if (apiUrl.startsWith('http') && urlSession) {
+      if (SCRIPT_URL.startsWith('http')) {
         try {
-          fetch(apiUrl, {
+          fetch(SCRIPT_URL, {
             method: 'POST',
-            body: JSON.stringify({ action: 'join_session', session: urlSession, nickname: stNick })
+            body: JSON.stringify({ action: 'join_session', session: currentSessionId, nickname: stNick })
           });
         } catch (e) {}
       }
@@ -1842,10 +1846,9 @@
     }
 
     async function pollStudentState() {
-      const apiUrl = getActiveScriptUrl();
-      if (!apiUrl.startsWith('http') || !urlSession) return;
+      if (!SCRIPT_URL.startsWith('http') || !currentSessionId) return;
       try {
-        const res = await fetch(`${apiUrl}?action=get_state&session=${urlSession}`);
+        const res = await fetch(`${SCRIPT_URL}?action=get_state&session=${encodeURIComponent(currentSessionId)}`);
         const data = await res.json();
         if (data.status !== 'success' || !data.state) return;
 
@@ -1896,7 +1899,7 @@
           return;
         }
 
-        const itemKey = `${urlSession}_${stLiveState.mode}_${stLiveState.qIndex}`;
+        const itemKey = `${currentSessionId}_${stLiveState.mode}_${stLiveState.qIndex}`;
         if (stDoneKeys.has(itemKey) || stLiveState.phase !== 'voting') {
           pill.textContent = stLiveState.mode === 'wc' ? 'WORD CLOUD' : `Q${stLiveState.qIndex + 1}`;
           qTitle.textContent = stLiveState.mode === 'wc' ? stLiveState.wcQuestion : stLiveState.question.q;
@@ -1965,18 +1968,17 @@
     }
 
     async function submitStEval() {
-      const apiUrl = getActiveScriptUrl();
       const team = document.getElementById('st-eval-team-select').value;
       const comment = document.getElementById('st-eval-comment').value.trim();
       const totalScore = stCurrentScores.reduce((a, b) => a + b, 0);
 
       document.getElementById('st-eval-submit-btn').disabled = true;
       try {
-        await fetch(apiUrl, {
+        await fetch(SCRIPT_URL, {
           method: 'POST',
           body: JSON.stringify({
             action: 'submit_eval',
-            session: urlSession,
+            session: currentSessionId,
             courseName: stLiveState.courseName,
             setTitle: stLiveState.setTitle,
             teamName: team,
@@ -1996,17 +1998,16 @@
     }
 
     async function submitStWc() {
-      const apiUrl = getActiveScriptUrl();
       const words = ['st-w1', 'st-w2', 'st-w3'].map(id => document.getElementById(id).value.trim()).filter(Boolean);
       if (words.length === 0) return alert('최소 1개의 단어를 입력해 주세요.');
       document.getElementById('st-wc-submit').disabled = true;
 
       try {
-        await fetch(apiUrl, {
+        await fetch(SCRIPT_URL, {
           method: 'POST',
           body: JSON.stringify({
             action: 'submit_wc',
-            session: urlSession,
+            session: currentSessionId,
             courseName: stLiveState.courseName,
             wcTiming: stLiveState.wcTiming === 'end' ? '수업마무리' : '수업시작',
             setTitle: stLiveState.setTitle,
@@ -2014,7 +2015,7 @@
             words
           })
         });
-        stDoneKeys.add(`${urlSession}_wc_0`);
+        stDoneKeys.add(`${currentSessionId}_wc_0`);
         stLastStateKey = '';
         pollStudentState();
       } catch (e) {
@@ -2024,32 +2025,24 @@
     }
 
     async function submitStQuiz(choiceIdx) {
-      const apiUrl = getActiveScriptUrl();
       document.querySelectorAll('.st-choice').forEach(b => b.disabled = true);
-      const q = stLiveState.question;
-      const isCorrect = choiceIdx === Number(q.ans);
-      const maxTime = q.timer > 0 ? q.timer : 20;
       const elapsed = (Date.now() - stShownTime) / 1000;
-      const basePts = Math.round((q.points || 1000) * 0.6);
-      const bonusPts = Math.round((q.points || 1000) * 0.4 * Math.max(0, 1 - Math.min(elapsed, maxTime) / maxTime));
-      const score = isCorrect ? basePts + bonusPts : 0;
 
       try {
-        await fetch(apiUrl, {
+        await fetch(SCRIPT_URL, {
           method: 'POST',
           body: JSON.stringify({
             action: 'submit_quiz',
-            session: urlSession,
+            session: currentSessionId,
             courseName: stLiveState.courseName,
             setTitle: stLiveState.setTitle,
             qIndex: stLiveState.qIndex,
             nickname: stNick,
             choice: choiceIdx,
-            isCorrect,
-            score
+            elapsed: elapsed
           })
         });
-        stDoneKeys.add(`${urlSession}_quiz_${stLiveState.qIndex}`);
+        stDoneKeys.add(`${currentSessionId}_quiz_${stLiveState.qIndex}`);
         stLastStateKey = '';
         pollStudentState();
       } catch (e) {
