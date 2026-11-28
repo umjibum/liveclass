@@ -93,20 +93,34 @@
     .rank-table td { padding: 11px 10px; border-bottom: 1px solid #f1f5f9; font-weight: 700; }
     .past-session-card { border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 12px; background: #f8fafc; }
 
-    /* 팀 편성 & 룰렛 */
+    /* 팀 편성 (슬롯머신 / 미스터리 카드 뒤집기) */
     .team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; margin-top: 16px; }
     .team-card { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 14px; padding: 14px; }
     .team-member-chip {
-      background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 7px 10px; margin-top: 6px;
-      font-size: 13.5px; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+      background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 9px 12px; margin-top: 6px;
+      font-size: 14px; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+      transition: 0.2s;
     }
     .team-member-chip.selected-swap { border: 2px solid var(--accent); background: #eff6ff; color: var(--accent); }
+    .team-member-chip.card-hidden {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb); color: transparent; border-color: #1e3a8a; position: relative;
+    }
+    .team-member-chip.card-hidden::after {
+      content: '❓ 클릭하여 공개'; color: #fff; font-size: 12.5px; font-weight: 800;
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    }
+    .team-member-chip.slot-rolling { background: #fef3c7; border-color: #f59e0b; color: #b45309; }
 
-    .roulette-wrap { display: grid; grid-template-columns: 420px 1fr; gap: 28px; align-items: center; margin-top: 16px; }
+    /* 발표자 추첨기 (룰렛 / 스핀볼 / 사다리) */
+    .mode-switcher { display: inline-flex; background: #e2e8f0; padding: 4px; border-radius: 12px; gap: 4px; }
+    .mode-btn { padding: 7px 14px; border-radius: 9px; border: none; background: transparent; font-size: 13px; font-weight: 800; color: var(--muted); }
+    .mode-btn.active { background: #fff; color: var(--primary); box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+
+    .roulette-wrap { display: grid; grid-template-columns: 430px 1fr; gap: 28px; align-items: center; margin-top: 16px; }
     @media (max-width: 950px) { .roulette-wrap { grid-template-columns: 1fr; } }
-    .wheel-stage { position: relative; width: 380px; height: 380px; margin: 0 auto; display: flex; align-items: center; justify-content: center; }
+    .wheel-stage { position: relative; width: 410px; height: 380px; margin: 0 auto; display: flex; align-items: center; justify-content: center; }
     .wheel-pointer {
-      position: absolute; top: -12px; left: 50%; transform: translateX(-50%); z-index: 10;
+      position: absolute; top: -10px; left: 50%; transform: translateX(-50%); z-index: 10;
       width: 0; height: 0; border-left: 16px solid transparent; border-right: 16px solid transparent; border-top: 28px solid #dc2626;
       filter: drop-shadow(0 3px 4px rgba(0,0,0,0.25));
     }
@@ -133,7 +147,7 @@
       background: rgba(255,255,255,0.06); border-bottom: 1px solid rgba(255,255,255,0.1); flex-wrap: wrap; gap: 10px;
     }
     .present-body { flex: 1; display: grid; grid-template-columns: 1fr 280px; gap: 22px; padding: 24px 28px; }
-    .present-body.full-width { grid-template-columns: 1fr; max-width: 1280px; width: 100%; margin: 0 auto; }
+    .present-body.full-width { grid-template-columns: 1fr; max-width: 1340px; width: 100%; margin: 0 auto; }
     @media (max-width: 950px) { .present-body { grid-template-columns: 1fr; } }
 
     .stage-card {
@@ -222,7 +236,7 @@
       </p>
       <div>
         <label style="font-size:12.5px; font-weight:800; color:var(--muted); display:block; margin-bottom:6px;">교수자 비밀번호 (PIN)</label>
-        <input type="password" id="admin-pin-input" class="ed-input" placeholder="비밀번호 입력 (기본값: 1234)" onkeydown="if(event.key==='Enter') verifyAdminLogin()" />
+        <input type="password" id="admin-pin-input" class="ed-input" placeholder="비밀번호를 입력하세요" onkeydown="if(event.key==='Enter') verifyAdminLogin()" />
       </div>
       <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
         <button onclick="closeAdminModal()">취소</button>
@@ -289,12 +303,12 @@
     </div>
   </div>
 
-  <!-- ==================== 2. 교수자 전용 대시보드 (PIN 인증 후 노출) ==================== -->
+  <!-- ==================== 2. 교수자 전용 대시보드 ==================== -->
   <div id="dashboard-view" class="hidden">
     <header class="topbar">
       <div>
         <div class="brand-title">🎓 엄지범 교수의 LiveClass <span style="font-size:11px; background:#dcfce7; color:#166534; padding:3px 8px; border-radius:6px;">교수자 인증됨</span></div>
-        <div class="brand-sub">워드클라우드 · 퀴즈 · 팀편성 · 발표자룰렛 · 팀발표평가 <span id="sync-status" style="color:#059669; margin-left:8px;">● 연결됨</span></div>
+        <div class="brand-sub">워드클라우드 · 퀴즈 · 팀편성 · 스핀볼/사다리 추첨 · 팀발표평가 <span id="sync-status" style="color:#059669; margin-left:8px;">● 연결됨</span></div>
       </div>
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <button onclick="exportBackup()">백업 저장(.json)</button>
@@ -317,7 +331,7 @@
         <div style="background:var(--card); padding:20px 24px; border-radius:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; box-shadow:0 2px 10px rgba(0,0,0,0.03);">
           <div>
             <h2 id="current-course-title" style="font-size:22px; font-weight:800;">과목명</h2>
-            <p style="font-size:13px; color:var(--muted); margin-top:4px;">수업 활동 세트, 수강생 팀 편성, 발표자 룰렛, 팀 발표 평가를 한 곳에서 운영합니다.</p>
+            <p style="font-size:13px; color:var(--muted); margin-top:4px;">수업 활동 세트, 다이나믹 팀 편성, 발표자 추첨기, 팀 발표 평가를 운영합니다.</p>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button onclick="createSet('wc_start')">+ 🌅 수업시작 워드클라우드</button>
@@ -330,17 +344,19 @@
 
         <div class="sub-tabs">
           <button class="sub-tab active" id="tab-sets" onclick="switchDashTab('sets')">📚 수업 활동 세트</button>
-          <button class="sub-tab" id="tab-teams" onclick="switchDashTab('teams')">👥 팀 편성 도구</button>
-          <button class="sub-tab" id="tab-roulette" onclick="switchDashTab('roulette')">🎡 발표자 룰렛</button>
+          <button class="sub-tab" id="tab-teams" onclick="switchDashTab('teams')">👥 스마트 팀 편성</button>
+          <button class="sub-tab" id="tab-roulette" onclick="switchDashTab('roulette')">🎡 발표자 추첨 (룰렛·스핀볼·사다리)</button>
           <button class="sub-tab" id="tab-rankings" onclick="switchDashTab('rankings')">🏆 지난 순위 & 누적 랭킹</button>
         </div>
 
+        <!-- 탭 1: 수업 활동 세트 -->
         <div id="dash-sets-panel">
           <div class="set-grid" id="set-grid"></div>
         </div>
 
+        <!-- 탭 2: 스마트 팀 편성 도구 (슬롯머신/카드뒤집기/스크린모드) -->
         <div id="dash-teams-panel" class="hidden" style="margin-top:16px;">
-          <div style="display:grid; grid-template-columns: 320px 1fr; gap:20px;">
+          <div style="display:grid; grid-template-columns: 300px 1fr; gap:20px;">
             <div class="panel-box">
               <h3 style="font-size:17px; font-weight:800; margin-bottom:8px;">1. 수강생 명단 입력</h3>
               <p style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">한 줄에 한 명씩 입력하거나 엑셀 출석부 열을 복사해 붙여넣으세요.</p>
@@ -351,56 +367,77 @@
               </div>
             </div>
 
-            <div class="panel-box">
+            <div class="panel-box" id="team-stage-source">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                 <div>
-                  <h3 style="font-size:17px; font-weight:800;">2. 자동 팀 편성 및 수동 미세조정</h3>
-                  <p style="font-size:12.5px; color:var(--muted); margin-top:2px;">편성 후 학생 이름 두 명을 차례로 클릭하면 서로 팀이 맞바뀝니다.</p>
+                  <h3 style="font-size:17px; font-weight:800;">2. 다이나믹 팀 편성 & 수동 미세조정</h3>
+                  <p style="font-size:12.5px; color:var(--muted); margin-top:2px;">슬롯머신·카드뒤집기 연출로 편성하거나, 편성 후 학생 두 명을 클릭해 맞바꿉니다.</p>
                 </div>
-                <div style="display:flex; gap:8px; align-items:center;">
+                <button class="primary" onclick="openToolPresentation('teams')">🖥️ 강의실 스크린 크게 띄우기</button>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:14px; padding:12px; background:#f8fafc; border-radius:12px;">
+                <div style="display:flex; gap:6px; align-items:center;">
                   <select id="team-split-mode" class="ed-input" style="width:auto; padding:7px 10px; font-size:13px;">
                     <option value="by_teams">목표 팀 수 기준</option>
                     <option value="by_size">팀당 인원수 기준</option>
                   </select>
-                  <input type="number" id="team-split-num" value="4" min="2" max="30" class="ed-input" style="width:70px; padding:7px 10px; font-size:14px;" />
-                  <button class="success" onclick="generateRandomTeams()">🎲 랜덤 팀 편성</button>
+                  <input type="number" id="team-split-num" value="4" min="2" max="30" class="ed-input" style="width:65px; padding:7px 10px; font-size:14px;" />
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button class="success" onclick="generateRandomTeams('instant')">⚡ 즉시 편성</button>
+                  <button class="primary" onclick="generateRandomTeams('slot')">🎰 슬롯머신 드래프트</button>
+                  <button style="background:#7c3aed; color:#fff; border-color:#7c3aed;" onclick="generateRandomTeams('cards')">🃏 카드 뒤집기 편성</button>
+                  <button id="reveal-all-cards-btn" class="hidden" onclick="revealAllTeamCards()">모두 공개</button>
                 </div>
               </div>
+
               <div class="team-grid" id="team-result-grid"></div>
             </div>
           </div>
         </div>
 
+        <!-- 탭 3: 발표자 추첨기 (원형 룰렛 + 스핀볼 + 사다리타기 + 스크린모드) -->
         <div id="dash-roulette-panel" class="hidden" style="margin-top:16px;">
-          <div class="panel-box">
+          <div class="panel-box" id="roulette-stage-source">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
               <div>
-                <h3 style="font-size:19px; font-weight:800;">🎡 오늘의 발표자 선정 룰렛</h3>
-                <p style="font-size:13px; color:var(--muted); margin-top:2px;">수강생 개인 명단 또는 편성된 팀 목록으로 룰렛을 돌려 공정하게 발표자를 선정합니다.</p>
+                <h3 style="font-size:19px; font-weight:800;">🎡 오늘의 발표자 선정 추첨기</h3>
+                <p style="font-size:13px; color:var(--muted); margin-top:2px;">원형 룰렛, 스핀볼(핀볼 추첨), 실시간 사다리타기 중 원하는 연출을 선택해 추첨하세요.</p>
               </div>
+              <button class="primary" onclick="openToolPresentation('roulette')">🖥️ 강의실 스크린 크게 띄우기</button>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-top:14px; padding:12px; background:#f8fafc; border-radius:12px;">
+              <div class="mode-switcher">
+                <button class="mode-btn active" id="rmode-wheel" onclick="setDrawMode('wheel')">🎡 원형 룰렛</button>
+                <button class="mode-btn" id="rmode-spinball" onclick="setDrawMode('spinball')">🔮 스핀볼 (핀볼)</button>
+                <button class="mode-btn" id="rmode-ladder" onclick="setDrawMode('ladder')">🪜 사다리타기</button>
+              </div>
+
               <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-                <select id="roulette-source" class="ed-input" style="width:auto; padding:8px 12px; font-size:14px;" onchange="resetRoulette()">
+                <select id="roulette-source" class="ed-input" style="width:auto; padding:7px 12px; font-size:13.5px;" onchange="resetRoulette()">
                   <option value="students">대상: 전체 수강생 명단</option>
                   <option value="teams">대상: 편성된 팀 목록</option>
                 </select>
-                <label style="font-size:13.5px; font-weight:700; display:flex; align-items:center; gap:6px; cursor:pointer;">
-                  <input type="checkbox" id="roulette-exclude" checked /> 당첨자 제외하고 다시 돌리기
+                <label style="font-size:13px; font-weight:700; display:flex; align-items:center; gap:5px; cursor:pointer;">
+                  <input type="checkbox" id="roulette-exclude" checked /> 당첨자 제외
                 </label>
-                <button onclick="resetRoulette()">초기화</button>
+                <button onclick="resetRoulette()" style="padding:7px 12px;">초기화</button>
               </div>
             </div>
 
             <div class="roulette-wrap">
               <div class="wheel-stage">
-                <div class="wheel-pointer"></div>
-                <canvas id="roulette-canvas" width="370" height="370"></canvas>
+                <div class="wheel-pointer" id="wheel-pointer"></div>
+                <canvas id="roulette-canvas" width="400" height="370"></canvas>
               </div>
 
               <div style="display:flex; flex-direction:column; gap:16px;">
                 <div style="background:#f8fafc; border:2px solid #e2e8f0; border-radius:18px; padding:24px; text-align:center;">
                   <div style="font-size:13px; font-weight:800; color:var(--muted);">🎉 선정된 발표자 / 발표팀</div>
                   <div id="roulette-winner" style="font-size:34px; font-weight:900; color:var(--primary); margin:12px 0;">버튼을 눌러 추첨하세요</div>
-                  <button class="primary" id="spin-btn" style="font-size:17px; padding:14px 32px;" onclick="spinRoulette()">🎡 룰렛 돌리기!</button>
+                  <button class="primary" id="spin-btn" style="font-size:17px; padding:14px 34px;" onclick="startDrawAnimation()">🎡 추첨 시작!</button>
                 </div>
 
                 <div style="background:#f8fafc; border-radius:14px; padding:16px;">
@@ -414,6 +451,7 @@
           </div>
         </div>
 
+        <!-- 탭 4: 지난 순위 & 누적 랭킹 -->
         <div id="dash-rankings-panel" class="hidden">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px;">
             <span style="font-size:13.5px; color:var(--muted); font-weight:600;">* Google Sheets에 기록된 해당 과목의 모든 퀴즈 점수를 자동 합산합니다.</span>
@@ -513,12 +551,10 @@
           <span class="type-pill pill-eval">📋 팀 발표 실시간 학생 평가</span>
           <button onclick="importTeamsToEval()">👥 팀 편성 도구에서 팀 불러오기</button>
         </div>
-
         <div>
           <label style="font-size:13px; font-weight:800; color:var(--muted); display:block; margin-bottom:6px;">발표 팀 목록 (한 줄에 한 팀씩 입력)</label>
           <textarea id="ed-eval-teams" rows="5" class="ed-input" style="font-size:14.5px; line-height:1.5;"></textarea>
         </div>
-
         <div>
           <label style="font-size:13px; font-weight:800; color:var(--muted); display:block; margin-bottom:6px;">평가 기준 항목 (각 항목 1~5점 척도, 한 줄에 하나씩 입력)</label>
           <textarea id="ed-eval-criteria" rows="4" class="ed-input" style="font-size:14.5px; line-height:1.5;"></textarea>
@@ -539,9 +575,9 @@
         <span id="p-timer-badge" class="hidden" style="background:#dc2626; padding:5px 14px; border-radius:999px; font-size:14px; font-weight:800;">⏱ 20초</span>
       </div>
       <div style="display:flex; gap:10px;">
-        <button onclick="copyJoinLink()" style="background:rgba(255,255,255,0.12); color:#fff; border:none;">🔗 참여 링크 복사</button>
+        <button id="p-copy-btn" onclick="copyJoinLink()" style="background:rgba(255,255,255,0.12); color:#fff; border:none;">🔗 참여 링크 복사</button>
         <button id="p-save-wc-btn" class="hidden" onclick="downloadWcPng()" style="background:rgba(255,255,255,0.12); color:#fff; border:none;">이미지 저장</button>
-        <button onclick="toggleFullscreen()" style="background:rgba(255,255,255,0.12); color:#fff; border:none;">전체화면</button>
+        <button id="fullscreen-toggle-btn" onclick="toggleFullscreen()" style="background:rgba(255,255,255,0.12); color:#fff; border:none;">전체화면</button>
         <button class="primary" id="p-next-btn" onclick="nextPresentStep()" style="font-size:15px; padding:10px 22px;">다음 단계 →</button>
       </div>
     </div>
@@ -630,6 +666,9 @@
               <div style="color:var(--muted); padding:20px; text-align:center;">아직 제출된 평가가 없습니다.</div>
             </div>
           </div>
+
+          <!-- 4-F. 발표자 추첨 & 팀 편성 전용 대형 스크린 스테이지 -->
+          <div id="p-tool-stage-box" class="hidden"></div>
         </div>
 
         <div id="p-bottom-bar" style="display:flex; justify-content:space-between; align-items:center; border-top:1px solid #e2e8f0; padding-top:16px; margin-top:16px;">
@@ -654,7 +693,7 @@
 
   <script>
     // ★ 발급받으신 Google Apps Script 웹 앱 URL을 아래에 붙여넣으세요 ★
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxqNihyEKdikvmiyemf_XXRpDiIHwydAqtJSONRSvKuHNPHD1uZm4UKAHvqgZ8-I-D8/exec';
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwWgXbmq-WMkaF3H6dW5lpcoeyJx-6LKeJxy5y-MkkRTkVgJ2hUmoGezkjHR5RTpgZr/exec';
 
     const params = new URLSearchParams(window.location.search);
     let currentSessionId = params.get('s') || '';
@@ -716,15 +755,25 @@
     let activeSetId = '';
     let editQIdx = 0;
 
+    // 팀 편성 및 연출 상태
     let swapSelection = null;
+    let hiddenCardsSet = new Set();
+    let rollingCardsSet = new Set();
+
+    // 추첨기 상태 ('wheel' | 'spinball' | 'ladder')
+    let drawMode = 'wheel';
     let rouletteAngle = 0;
     let isSpinning = false;
     let rouletteExcluded = new Set();
     let rouletteWinners = [];
+    let spinballs = [];
+    let ladderData = null;
 
+    // 프레젠테이션 런타임
     let liveSessionId = '';
     let liveCourse = null;
     let liveSet = null;
+    let activeToolPresentation = null;
     let qIdx = 0;
     let phase = 'lobby';
     let pollInterval = null;
@@ -750,6 +799,23 @@
     if (verifiedAdminPin && !params.get('s')) {
       unlockAdminDashboard(verifiedAdminPin, true);
     }
+
+    // ==================== 전체화면 토글 ====================
+    function toggleFullscreen() {
+      const btn = document.getElementById('fullscreen-toggle-btn');
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+        if (btn) btn.textContent = '전체화면 종료';
+      } else {
+        document.exitFullscreen();
+        if (btn) btn.textContent = '전체화면';
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      const btn = document.getElementById('fullscreen-toggle-btn');
+      if (btn) btn.textContent = document.fullscreenElement ? '전체화면 종료' : '전체화면';
+    });
 
     // ==================== 0. 교수자 PIN 인증 ====================
     function openAdminModal() {
@@ -917,7 +983,7 @@
       if (!document.getElementById('dash-rankings-panel').classList.contains('hidden')) loadCourseRankings();
     }
 
-    // ==================== 1-B. 팀 편성 도구 ====================
+    // ==================== 1-B. 다이나믹 팀 편성 도구 (즉시 / 슬롯머신 / 카드뒤집기) ====================
     function renderTeamTab() {
       const course = getCourse();
       if (!course) return;
@@ -936,7 +1002,7 @@
       alert(`수강생 명단 ${lines.length}명이 저장되었습니다.`);
     }
 
-    function generateRandomTeams() {
+    function generateRandomTeams(animMode) {
       const course = getCourse();
       const lines = document.getElementById('roster-textarea').value.split('\n').map(s => s.trim()).filter(Boolean);
       if (lines.length < 2) return alert('최소 2명 이상의 수강생 명단을 입력해 주세요.');
@@ -958,37 +1024,93 @@
 
       course.teams = teams;
       swapSelection = null;
+      hiddenCardsSet.clear();
+      rollingCardsSet.clear();
+      document.getElementById('reveal-all-cards-btn').classList.add('hidden');
       saveLibrary();
+
+      if (animMode === 'cards') {
+        teams.forEach((t, tIdx) => t.members.forEach((_, mIdx) => hiddenCardsSet.add(`${tIdx}_${mIdx}`)));
+        document.getElementById('reveal-all-cards-btn').classList.remove('hidden');
+        renderTeamCards();
+        return;
+      }
+
+      if (animMode === 'slot') {
+        const slots = [];
+        teams.forEach((t, tIdx) => t.members.forEach((_, mIdx) => {
+          const key = `${tIdx}_${mIdx}`;
+          rollingCardsSet.add(key);
+          slots.push(key);
+        }));
+        renderTeamCards();
+
+        const rollInterval = setInterval(() => {
+          renderTeamCards(lines);
+        }, 80);
+
+        slots.forEach((key, idx) => {
+          setTimeout(() => {
+            rollingCardsSet.delete(key);
+            if (idx === slots.length - 1) clearInterval(rollInterval);
+            renderTeamCards(lines);
+          }, 450 + idx * 260);
+        });
+        return;
+      }
+
       renderTeamCards();
     }
 
-    function renderTeamCards() {
+    function revealAllTeamCards() {
+      hiddenCardsSet.clear();
+      document.getElementById('reveal-all-cards-btn').classList.add('hidden');
+      renderTeamCards();
+    }
+
+    function renderTeamCards(poolForRolling) {
       const course = getCourse();
       const grid = document.getElementById('team-result-grid');
       const teams = course.teams || [];
       if (teams.length === 0) {
-        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--muted);">상단 [🎲 랜덤 팀 편성] 버튼을 누르면 자동으로 팀이 구성됩니다.</div>`;
+        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:40px; color:var(--muted);">상단 버튼으로 랜덤 팀 편성을 시작해 보세요.</div>`;
         return;
       }
 
       grid.innerHTML = teams.map((t, tIdx) => `
         <div class="team-card">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <strong style="font-size:16px; color:var(--primary);">${t.name}</strong>
+            <strong style="font-size:17px; color:var(--primary);">${t.name}</strong>
             <span style="font-size:12px; color:var(--muted); font-weight:700;">${t.members.length}명</span>
           </div>
           ${t.members.map((m, mIdx) => {
+            const key = `${tIdx}_${mIdx}`;
+            const isHidden = hiddenCardsSet.has(key);
+            const isRolling = rollingCardsSet.has(key);
             const isSel = swapSelection && swapSelection.teamIdx === tIdx && swapSelection.memberIdx === mIdx;
-            return `<div class="team-member-chip ${isSel ? 'selected-swap' : ''}" onclick="clickMemberSwap(${tIdx}, ${mIdx})">
-              <span>${m}</span>
-              <span style="font-size:11px; color:var(--muted);">${isSel ? '교체 대상' : '⇄'}</span>
+            const displayName = isRolling && poolForRolling
+              ? '🎰 ' + poolForRolling[Math.floor(Math.random() * poolForRolling.length)]
+              : m;
+
+            return `<div class="team-member-chip ${isSel ? 'selected-swap' : ''} ${isHidden ? 'card-hidden' : ''} ${isRolling ? 'slot-rolling' : ''}" onclick="clickMemberCard(${tIdx}, ${mIdx})">
+              <span>${displayName}</span>
+              <span style="font-size:11px; color:var(--muted);">${isRolling ? '' : (isSel ? '교체 대상' : '⇄')}</span>
             </div>`;
           }).join('')}
         </div>
       `).join('');
     }
 
-    function clickMemberSwap(tIdx, mIdx) {
+    function clickMemberCard(tIdx, mIdx) {
+      const key = `${tIdx}_${mIdx}`;
+      if (hiddenCardsSet.has(key)) {
+        hiddenCardsSet.delete(key);
+        if (hiddenCardsSet.size === 0) document.getElementById('reveal-all-cards-btn').classList.add('hidden');
+        renderTeamCards();
+        return;
+      }
+      if (rollingCardsSet.size > 0) return;
+
       const course = getCourse();
       if (!swapSelection) {
         swapSelection = { teamIdx: tIdx, memberIdx: mIdx };
@@ -1011,7 +1133,16 @@
       renderTeamCards();
     }
 
-    // ==================== 1-C. 발표자 룰렛 ====================
+    // ==================== 1-C. 발표자 추첨기 (원형 룰렛 / 스핀볼 / 사다리타기) ====================
+    function setDrawMode(mode) {
+      drawMode = mode;
+      ['wheel', 'spinball', 'ladder'].forEach(m => {
+        document.getElementById(`rmode-${m}`).classList.toggle('active', m === mode);
+      });
+      document.getElementById('wheel-pointer').classList.toggle('hidden', mode !== 'wheel');
+      resetRoulette();
+    }
+
     function getRouletteCandidates() {
       const course = getCourse();
       const src = document.getElementById('roulette-source').value;
@@ -1023,14 +1154,24 @@
     }
 
     function resetRoulette() {
+      if (isSpinning) return;
       rouletteExcluded.clear();
       rouletteWinners = [];
       rouletteAngle = 0;
+      ladderData = null;
       document.getElementById('roulette-winner').textContent = '버튼을 눌러 추첨하세요';
       document.getElementById('roulette-history').innerHTML = `<span style="font-size:13px; color:var(--muted);">아직 추첨된 기록이 없습니다.</span>`;
-      drawRouletteWheel();
+      initDrawStage();
     }
 
+    function initDrawStage() {
+      const items = getRouletteCandidates();
+      if (drawMode === 'wheel') drawRouletteWheel();
+      else if (drawMode === 'spinball') initSpinballs(items);
+      else if (drawMode === 'ladder') initLadder(items);
+    }
+
+    // (1) 원형 룰렛 그리기
     function drawRouletteWheel() {
       const canvas = document.getElementById('roulette-canvas');
       if (!canvas) return;
@@ -1038,21 +1179,10 @@
       const items = getRouletteCandidates();
       const cx = canvas.width / 2;
       const cy = canvas.height / 2;
-      const radius = 172;
+      const radius = 165;
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      if (items.length === 0) {
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fill();
-        ctx.fillStyle = '#64748b';
-        ctx.font = 'bold 16px Pretendard';
-        ctx.textAlign = 'center';
-        ctx.fillText('추첨 대상이 없습니다 (명단 확인)', cx, cy);
-        return;
-      }
+      if (items.length === 0) return drawEmptyCanvas(ctx, canvas);
 
       const colors = ['#2563eb', '#0d9488', '#f59e0b', '#ef4444', '#7c3aed', '#059669', '#ec4899', '#0284c7'];
       const slice = (Math.PI * 2) / items.length;
@@ -1060,7 +1190,6 @@
       items.forEach((label, i) => {
         const start = rouletteAngle + i * slice;
         const end = start + slice;
-
         ctx.beginPath();
         ctx.moveTo(cx, cy);
         ctx.arc(cx, cy, radius, start, end);
@@ -1075,66 +1204,366 @@
         ctx.rotate(start + slice / 2);
         ctx.textAlign = 'right';
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 15px Pretendard';
+        ctx.font = 'bold 14px Pretendard';
         const shortLabel = label.length > 12 ? label.slice(0, 11) + '…' : label;
-        ctx.fillText(shortLabel, radius - 16, 5);
+        ctx.fillText(shortLabel, radius - 14, 5);
         ctx.restore();
       });
 
       ctx.beginPath();
-      ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+      ctx.arc(cx, cy, 22, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
     }
 
-    function spinRoulette() {
+    // (2) 스핀볼(핀볼 추첨) 초기화 및 렌더링
+    function initSpinballs(items) {
+      const canvas = document.getElementById('roulette-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (items.length === 0) return drawEmptyCanvas(ctx, canvas);
+
+      const colors = ['#2563eb', '#0d9488', '#f59e0b', '#ef4444', '#7c3aed', '#059669', '#ec4899'];
+      spinballs = items.map((label, i) => ({
+        label,
+        x: 90 + Math.random() * 220,
+        y: 90 + Math.random() * 190,
+        vx: (Math.random() - 0.5) * 4,
+        vy: (Math.random() - 0.5) * 4,
+        r: Math.max(22, Math.min(34, 190 / Math.sqrt(items.length))),
+        color: colors[i % colors.length]
+      }));
+      renderSpinballsFrame(null);
+    }
+
+    function renderSpinballsFrame(winnerObj) {
+      const canvas = document.getElementById('roulette-canvas');
+      const ctx = canvas.getContext('2d');
+      const cx = canvas.width / 2;
+      const cy = canvas.height / 2;
+      const domeR = 165;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, domeR, 0, Math.PI * 2);
+      ctx.fillStyle = '#eff6ff';
+      ctx.fill();
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = '#93c5fd';
+      ctx.stroke();
+
+      spinballs.forEach(b => {
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = b.color;
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px Pretendard';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const txt = b.label.split(' ')[0].slice(0, 5);
+        ctx.fillText(txt, b.x, b.y);
+      });
+
+      if (winnerObj) {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 66, 0, Math.PI * 2);
+        ctx.fillStyle = '#f59e0b';
+        ctx.fill();
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 18px Pretendard';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎉 당첨!', cx, cy - 16);
+        ctx.font = 'bold 20px Pretendard';
+        ctx.fillText(winnerObj.label.slice(0, 10), cx, cy + 14);
+      }
+    }
+
+    // (3) 사다리타기 초기화 및 렌더링
+    function initLadder(items) {
+      const canvas = document.getElementById('roulette-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (items.length === 0) return drawEmptyCanvas(ctx, canvas);
+
+      const cols = [...items].sort(() => Math.random() - 0.5).slice(0, 7);
+      const n = cols.length;
+      const rows = 7;
+      const rungs = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < n - 1; c++) {
+          if (Math.random() < 0.45 && !(rungs.find(x => x.row === r && x.col === c - 1))) {
+            rungs.push({ row: r, col: c });
+          }
+        }
+      }
+      const winCol = Math.floor(Math.random() * n);
+      ladderData = { cols, n, rows, rungs, winCol, activePath: null };
+      renderLadderFrame(1);
+    }
+
+    function renderLadderFrame(progress) {
+      if (!ladderData) return;
+      const canvas = document.getElementById('roulette-canvas');
+      const ctx = canvas.getContext('2d');
+      const { cols, n, rows, rungs, winCol, activePath } = ladderData;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const padX = 42;
+      const topY = 48;
+      const botY = 315;
+      const stepX = n > 1 ? (canvas.width - padX * 2) / (n - 1) : 0;
+      const stepY = (botY - topY) / (rows + 1);
+
+      for (let c = 0; c < n; c++) {
+        const x = n === 1 ? canvas.width / 2 : padX + c * stepX;
+        ctx.beginPath();
+        ctx.moveTo(x, topY);
+        ctx.lineTo(x, botY);
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = 'bold 12px Pretendard';
+        ctx.textAlign = 'center';
+        ctx.fillText(cols[c].split(' ')[0].slice(0, 4), x, topY - 14);
+
+        const isWin = c === winCol;
+        ctx.fillStyle = isWin ? '#dc2626' : '#94a3b8';
+        ctx.fillText(isWin ? '🎯당첨' : '통과', x, botY + 22);
+      }
+
+      rungs.forEach(rg => {
+        const x1 = padX + rg.col * stepX;
+        const x2 = padX + (rg.col + 1) * stepX;
+        const y = topY + (rg.row + 1) * stepY;
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        ctx.lineTo(x2, y);
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+      });
+
+      if (activePath && activePath.length > 1) {
+        const maxPts = Math.max(2, Math.floor(activePath.length * progress));
+        ctx.beginPath();
+        ctx.moveTo(activePath[0].x, activePath[0].y);
+        for (let i = 1; i < maxPts; i++) {
+          ctx.lineTo(activePath[i].x, activePath[i].y);
+        }
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 6;
+        ctx.stroke();
+      }
+    }
+
+    function drawEmptyCanvas(ctx, canvas) {
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 16px Pretendard';
+      ctx.textAlign = 'center';
+      ctx.fillText('추첨 대상이 없습니다 (명단 또는 초기화 확인)', canvas.width / 2, canvas.height / 2);
+    }
+
+    function recordWinner(winner) {
+      document.getElementById('roulette-winner').textContent = `🎊 ${winner}`;
+      rouletteWinners.push(winner);
+      rouletteExcluded.add(winner);
+
+      document.getElementById('roulette-history').innerHTML = rouletteWinners.map((w, idx) => `
+        <span style="background:#eff6ff; border:1px solid #bfdbfe; color:var(--primary); padding:6px 12px; border-radius:999px; font-size:13.5px; font-weight:800;">
+          ${idx + 1}번 · ${w}
+        </span>
+      `).join('');
+    }
+
+    function startDrawAnimation() {
       if (isSpinning) return;
       const items = getRouletteCandidates();
-      if (items.length === 0) return alert('추첨할 대상이 모두 소진되었거나 명단이 비어 있습니다. [초기화]를 눌러주세요.');
+      if (items.length === 0) return alert('추첨할 대상이 없습니다. [초기화]를 눌러주세요.');
 
       isSpinning = true;
       document.getElementById('spin-btn').disabled = true;
 
-      const spinDuration = 3200;
-      const extraSpins = (5 + Math.random() * 4) * Math.PI * 2;
-      const startAngle = rouletteAngle;
-      const startTime = performance.now();
+      if (drawMode === 'wheel') {
+        const spinDuration = 3000;
+        const extraSpins = (5 + Math.random() * 4) * Math.PI * 2;
+        const startAngle = rouletteAngle;
+        const startTime = performance.now();
 
-      function animate(now) {
-        const elapsed = now - startTime;
-        const t = Math.min(elapsed / spinDuration, 1);
-        const easeOut = 1 - Math.pow(1 - t, 3);
-        rouletteAngle = startAngle + extraSpins * easeOut;
-        drawRouletteWheel();
-
-        if (t < 1) {
-          requestAnimationFrame(animate);
-        } else {
-          isSpinning = false;
-          document.getElementById('spin-btn').disabled = false;
-
-          const slice = (Math.PI * 2) / items.length;
-          const pointerAngle = (Math.PI * 1.5 - (rouletteAngle % (Math.PI * 2)) + Math.PI * 4) % (Math.PI * 2);
-          const winIdx = Math.floor(pointerAngle / slice) % items.length;
-          const winner = items[winIdx];
-
-          document.getElementById('roulette-winner').textContent = `🎊 ${winner}`;
-          rouletteWinners.push(winner);
-          rouletteExcluded.add(winner);
-
-          document.getElementById('roulette-history').innerHTML = rouletteWinners.map((w, idx) => `
-            <span style="background:#eff6ff; border:1px solid #bfdbfe; color:var(--primary); padding:6px 12px; border-radius:999px; font-size:13.5px; font-weight:800;">
-              ${idx + 1}번 · ${w}
-            </span>
-          `).join('');
-
-          setTimeout(drawRouletteWheel, 700);
+        function animateWheel(now) {
+          const t = Math.min((now - startTime) / spinDuration, 1);
+          rouletteAngle = startAngle + extraSpins * (1 - Math.pow(1 - t, 3));
+          drawRouletteWheel();
+          if (t < 1) requestAnimationFrame(animateWheel);
+          else {
+            isSpinning = false;
+            document.getElementById('spin-btn').disabled = false;
+            const slice = (Math.PI * 2) / items.length;
+            const pointerAngle = (Math.PI * 1.5 - (rouletteAngle % (Math.PI * 2)) + Math.PI * 4) % (Math.PI * 2);
+            const winner = items[Math.floor(pointerAngle / slice) % items.length];
+            recordWinner(winner);
+            setTimeout(drawRouletteWheel, 800);
+          }
         }
+        requestAnimationFrame(animateWheel);
+        return;
       }
-      requestAnimationFrame(animate);
+
+      if (drawMode === 'spinball') {
+        initSpinballs(items);
+        const canvas = document.getElementById('roulette-canvas');
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const domeR = 160;
+        const startTime = performance.now();
+        const duration = 2800;
+
+        spinballs.forEach(b => {
+          b.vx = (Math.random() - 0.5) * 18;
+          b.vy = (Math.random() - 0.5) * 18;
+        });
+
+        function animateBalls(now) {
+          const elapsed = now - startTime;
+          spinballs.forEach(b => {
+            b.x += b.vx;
+            b.y += b.vy;
+            const dx = b.x - cx;
+            const dy = b.y - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist + b.r > domeR) {
+              const nx = dx / dist;
+              const ny = dy / dist;
+              b.x = cx + nx * (domeR - b.r);
+              b.y = cy + ny * (domeR - b.r);
+              const dot = b.vx * nx + b.vy * ny;
+              b.vx -= 2 * dot * nx;
+              b.vy -= 2 * dot * ny;
+            }
+          });
+
+          if (elapsed < duration) {
+            renderSpinballsFrame(null);
+            requestAnimationFrame(animateBalls);
+          } else {
+            const winBall = spinballs[Math.floor(Math.random() * spinballs.length)];
+            renderSpinballsFrame(winBall);
+            isSpinning = false;
+            document.getElementById('spin-btn').disabled = false;
+            recordWinner(winBall.label);
+            setTimeout(() => initSpinballs(getRouletteCandidates()), 1400);
+          }
+        }
+        requestAnimationFrame(animateBalls);
+        return;
+      }
+
+      if (drawMode === 'ladder') {
+        initLadder(items);
+        const canvas = document.getElementById('roulette-canvas');
+        const { cols, n, rows, rungs, winCol } = ladderData;
+        const padX = 42;
+        const topY = 48;
+        const botY = 315;
+        const stepX = n > 1 ? (canvas.width - padX * 2) / (n - 1) : 0;
+        const stepY = (botY - topY) / (rows + 1);
+
+        let curCol = winCol;
+        const pts = [{ x: n === 1 ? canvas.width / 2 : padX + curCol * stepX, y: botY }];
+        for (let r = rows - 1; r >= 0; r--) {
+          const y = topY + (r + 1) * stepY;
+          pts.push({ x: n === 1 ? canvas.width / 2 : padX + curCol * stepX, y });
+          const leftRung = rungs.find(x => x.row === r && x.col === curCol - 1);
+          const rightRung = rungs.find(x => x.row === r && x.col === curCol);
+          if (leftRung) {
+            curCol -= 1;
+            pts.push({ x: padX + curCol * stepX, y });
+          } else if (rightRung) {
+            curCol += 1;
+            pts.push({ x: padX + curCol * stepX, y });
+          }
+        }
+        pts.push({ x: n === 1 ? canvas.width / 2 : padX + curCol * stepX, y: topY });
+        ladderData.activePath = pts.reverse();
+        const winner = cols[curCol];
+
+        const startTime = performance.now();
+        const duration = 2200;
+        function animateLadder(now) {
+          const t = Math.min((now - startTime) / duration, 1);
+          renderLadderFrame(t);
+          if (t < 1) requestAnimationFrame(animateLadder);
+          else {
+            isSpinning = false;
+            document.getElementById('spin-btn').disabled = false;
+            recordWinner(winner);
+            setTimeout(() => initLadder(getRouletteCandidates()), 1500);
+          }
+        }
+        requestAnimationFrame(animateLadder);
+      }
     }
 
-    // ==================== 1-D. 지난 순위 & 누적 랭킹 ====================
+    // ==================== 1-D. 팀 편성 / 발표자 추첨기 대형 스크린 모드 전환 ====================
+    function openToolPresentation(toolType) {
+      activeToolPresentation = toolType;
+      document.getElementById('dashboard-view').classList.add('hidden');
+      document.getElementById('present-view').classList.remove('hidden');
+
+      ['p-lobby-box', 'p-wc-box', 'p-quiz-box', 'p-mid-rank-box', 'p-final-box', 'p-eval-box', 'p-save-wc-btn', 'p-timer-badge', 'p-bottom-bar', 'p-copy-btn'].forEach(id => {
+        document.getElementById(id).classList.add('hidden');
+      });
+
+      document.getElementById('present-body').classList.add('full-width');
+      document.getElementById('side-qr-aside').classList.add('hidden');
+
+      const course = getCourse();
+      document.getElementById('p-course-badge').textContent = course ? course.name : '';
+      document.getElementById('p-next-btn').textContent = '대시보드로 복귀';
+
+      const stageBox = document.getElementById('p-tool-stage-box');
+      stageBox.classList.remove('hidden');
+
+      if (toolType === 'teams') {
+        document.getElementById('p-step-badge').textContent = '👥 실시간 팀 편성';
+        document.getElementById('p-title').textContent = `${course.name} · 팀 편성 결과`;
+        const srcEl = document.getElementById('team-stage-source');
+        stageBox.appendChild(srcEl);
+      } else if (toolType === 'roulette') {
+        document.getElementById('p-step-badge').textContent = '🎡 발표자 추첨 스테이지';
+        document.getElementById('p-title').textContent = `${course.name} · 오늘의 발표자 추첨`;
+        const srcEl = document.getElementById('roulette-stage-source');
+        stageBox.appendChild(srcEl);
+        initDrawStage();
+      }
+    }
+
+    function closeToolPresentation() {
+      if (activeToolPresentation === 'teams') {
+        const panel = document.getElementById('dash-teams-panel').firstElementChild;
+        panel.appendChild(document.getElementById('team-stage-source'));
+      } else if (activeToolPresentation === 'roulette') {
+        document.getElementById('dash-roulette-panel').appendChild(document.getElementById('roulette-stage-source'));
+      }
+      activeToolPresentation = null;
+      document.getElementById('p-tool-stage-box').classList.add('hidden');
+      document.getElementById('p-copy-btn').classList.remove('hidden');
+      document.getElementById('present-view').classList.add('hidden');
+      document.getElementById('dashboard-view').classList.remove('hidden');
+    }
+
+    // ==================== 1-E. 지난 순위 & 누적 랭킹 ====================
     async function loadCourseRankings() {
       const course = getCourse();
       if (!course) return;
@@ -1358,7 +1787,7 @@
     function importTeamsToEval() {
       const course = getCourse();
       const set = getActiveSet();
-      if (!course.teams || course.teams.length === 0) return alert('먼저 [👥 팀 편성 도구] 탭에서 팀을 편성해 주세요.');
+      if (!course.teams || course.teams.length === 0) return alert('먼저 [👥 스마트 팀 편성] 탭에서 팀을 편성해 주세요.');
       set.evalTeams = course.teams.map(t => `${t.name} (${t.members.join(', ')})`);
       document.getElementById('ed-eval-teams').value = set.evalTeams.join('\n');
       saveLibrary();
@@ -1452,6 +1881,7 @@
     }
 
     function launchSession() {
+      activeToolPresentation = null;
       liveCourse = getCourse();
       liveSet = getActiveSet();
       if (!liveCourse || !liveSet) return;
@@ -1465,6 +1895,7 @@
       document.getElementById('dashboard-view').classList.add('hidden');
       document.getElementById('editor-view').classList.add('hidden');
       document.getElementById('present-view').classList.remove('hidden');
+      document.getElementById('p-copy-btn').classList.remove('hidden');
 
       document.getElementById('p-course-badge').textContent = `${liveCourse.name} · ${liveSet.title}`;
       document.getElementById('lobby-code-text').textContent = liveSessionId;
@@ -1488,6 +1919,10 @@
     }
 
     function exitPresentation() {
+      if (activeToolPresentation) {
+        closeToolPresentation();
+        return;
+      }
       clearInterval(pollInterval);
       clearInterval(countdownInterval);
       document.removeEventListener('keydown', onPresentKey);
@@ -1497,6 +1932,7 @@
     }
 
     function onPresentKey(e) {
+      if (activeToolPresentation) return;
       if (e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
         nextPresentStep();
@@ -1506,11 +1942,6 @@
     function copyJoinLink() {
       navigator.clipboard.writeText(buildJoinUrl());
       alert('학생 참여 링크가 복사되었습니다.');
-    }
-
-    function toggleFullscreen() {
-      if (!document.fullscreenElement) document.documentElement.requestFullscreen();
-      else document.exitFullscreen();
     }
 
     function downloadWcPng() {
@@ -1543,6 +1974,10 @@
     }
 
     function nextPresentStep() {
+      if (activeToolPresentation) {
+        closeToolPresentation();
+        return;
+      }
       if (liveSet.mode === 'wc' || liveSet.mode === 'eval') {
         exitPresentation();
         return;
@@ -1568,7 +2003,7 @@
     }
 
     function renderPresentStage() {
-      ['p-lobby-box', 'p-wc-box', 'p-quiz-box', 'p-mid-rank-box', 'p-final-box', 'p-eval-box', 'p-save-wc-btn'].forEach(id => {
+      ['p-lobby-box', 'p-wc-box', 'p-quiz-box', 'p-mid-rank-box', 'p-final-box', 'p-eval-box', 'p-tool-stage-box', 'p-save-wc-btn'].forEach(id => {
         document.getElementById(id).classList.add('hidden');
       });
 
