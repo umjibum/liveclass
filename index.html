@@ -1782,123 +1782,90 @@
       else if (drawMode === 'ladder') initLadder(items);
     }
 
-    // ==================== 마블 룰렛 물리 엔진 (30초 / 50초 코스 + 회전장애물 + 병목 + 점프패드) ====================
+// ==================== 수정된 마블 룰렛 물리 엔진 (정밀 시간 튜닝 + 결승 출구 게이트) ====================
     function buildMarbleCourse(durationSec) {
       const isLong = Number(durationSec) === 50;
-      const trackHeight = isLong ? 3300 : 2100;
+      // 30초: 3600px, 50초: 6000px 트랙 길이로 실제 소요 시간 정밀 맞춤
+      const trackHeight = isLong ? 6000 : 3600;
       const W = 450;
+      const finishY = trackHeight - 130;
 
-      // 1. 핀볼 범퍼 (Pins)
+      // 1. 핀볼 범퍼 (Pins) - 구슬 낙하 속도를 늦추고 좌우로 분산
       const pins = [];
-      const pinRows = isLong ? 9 : 6;
+      const pinRows = isLong ? 16 : 9;
       for (let r = 0; r < pinRows; r++) {
-        const y = 160 + r * 95;
+        const y = 170 + r * 115;
         const cols = r % 2 === 0 ? 5 : 4;
         const startX = r % 2 === 0 ? 75 : 115;
         for (let c = 0; c < cols; c++) {
-          pins.push({ x: startX + c * 75, y, r: 7 });
+          pins.push({ x: startX + c * 75, y, r: 8 });
         }
       }
 
-      // 2. 회전 십자 장애물 (Spinners)
+      // 2. 회전 십자 장애물 (Spinners) - 속도 완화 및 반전 튕김
       const spinners = [
-        { x: 145, y: 780, len: 68, angle: 0, speed: 0.065 },
-        { x: 305, y: 780, len: 68, angle: 0.8, speed: -0.065 },
-        { x: 225, y: 1480, len: 85, angle: 0.3, speed: 0.08 }
+        { x: 145, y: 1220, len: 70, angle: 0, speed: 0.038 },
+        { x: 305, y: 1220, len: 70, angle: 0.8, speed: -0.038 },
+        { x: 225, y: 2280, len: 86, angle: 0.3, speed: 0.045 }
       ];
       if (isLong) {
         spinners.push(
-          { x: 140, y: 2150, len: 72, angle: 0.2, speed: -0.075 },
-          { x: 310, y: 2150, len: 72, angle: 1.1, speed: 0.075 },
-          { x: 225, y: 2780, len: 92, angle: 0.5, speed: -0.09 }
+          { x: 140, y: 3350, len: 74, angle: 0.2, speed: -0.042 },
+          { x: 310, y: 3350, len: 74, angle: 1.1, speed: 0.042 },
+          { x: 225, y: 4450, len: 92, angle: 0.5, speed: -0.05 },
+          { x: 150, y: 5150, len: 68, angle: 0.4, speed: 0.048 },
+          { x: 300, y: 5150, len: 68, angle: 1.2, speed: -0.048 }
         );
       }
 
-      // 3. 병목 깔때기 벽 (Bottleneck Walls: [x1, y1, x2, y2])
+      // 3. 병목 깔때기 벽 & 마지막 결승 출구(Exit Gate) 벽
       const walls = [
         // 1차 병목 구간 (좁은 중앙 통로)
-        [20, 960, 178, 1130],
-        [430, 960, 272, 1130],
-        [178, 1130, 178, 1190],
-        [272, 1130, 272, 1190],
-        // 2차 편측 병목 (지그재그 병목)
-        [20, 1650, 290, 1790],
-        [430, 1830, 160, 1960]
+        [18, 1480, 184, 1690],
+        [432, 1480, 266, 1690],
+        [184, 1690, 184, 1770],
+        [266, 1690, 266, 1770],
+        // 2차 지그재그 감속 병목
+        [18, 2550, 295, 2730],
+        [432, 2780, 155, 2960]
       ];
       if (isLong) {
         walls.push(
-          [20, 2340, 185, 2500],
-          [430, 2340, 265, 2500],
-          [185, 2500, 185, 2560],
-          [265, 2500, 265, 2560],
-          // 결승 직전 마지막 병목
-          [20, 2960, 182, 3110],
-          [430, 2960, 268, 3110]
+          [18, 3650, 186, 3860],
+          [432, 3650, 264, 3860],
+          [186, 3860, 186, 3940],
+          [264, 3860, 264, 3940],
+          [18, 4700, 290, 4880],
+          [432, 4920, 160, 5100]
         );
       }
 
-      // 4. 반전 점프패드 (Jump Pads: 밟으면 위로 강하게 튕겨 올라 순위 역전!)
+      // ★ 최하단 결승 출구(EXIT CHUTE) 깔때기 벽: 구슬 1개 폭(약 46px)의 출구 통로 형성
+      const funnelTopY = finishY - 220;
+      const exitLeftX = W / 2 - 24;
+      const exitRightX = W / 2 + 24;
+      walls.push(
+        [18, funnelTopY, exitLeftX, finishY - 40],       // 좌측 경사 가이드
+        [432, funnelTopY, exitRightX, finishY - 40],     // 우측 경사 가이드
+        [exitLeftX, finishY - 40, exitLeftX, finishY + 90],   // 출구 좌측 수직 통로
+        [exitRightX, finishY - 40, exitRightX, finishY + 90]  // 출구 우측 수직 통로
+      );
+
+      // 4. 반전 점프패드 (Jump Pads)
       const jumpPads = [
-        { x: 75, y: 1120, w: 68, h: 14, boostY: -13.5, boostX: 3.5 },
-        { x: 307, y: 1120, w: 68, h: 14, boostY: -13.5, boostX: -3.5 },
-        { x: 185, y: 1940, w: 80, h: 14, boostY: -15.0, boostX: 0 }
+        { x: 65, y: 1680, w: 72, h: 14, boostY: -9.5, boostX: 2.8 },
+        { x: 313, y: 1680, w: 72, h: 14, boostY: -9.5, boostX: -2.8 },
+        { x: 185, y: 2940, w: 80, h: 14, boostY: -10.5, boostX: 0 }
       ];
       if (isLong) {
         jumpPads.push(
-          { x: 75, y: 2490, w: 72, h: 14, boostY: -14.5, boostX: 4.0 },
-          { x: 303, y: 2490, w: 72, h: 14, boostY: -14.5, boostX: -4.0 },
-          { x: 180, y: 3100, w: 90, h: 14, boostY: -16.0, boostX: 0 }
+          { x: 65, y: 3850, w: 72, h: 14, boostY: -10.0, boostX: 3.0 },
+          { x: 313, y: 3850, w: 72, h: 14, boostY: -10.0, boostX: -3.0 },
+          { x: 180, y: 5080, w: 85, h: 14, boostY: -11.0, boostX: 0 }
         );
       }
 
-      return { W, trackHeight, finishY: trackHeight - 90, pins, spinners, walls, jumpPads };
-    }
-
-    function drawMarblePreview(items) {
-      const canvas = document.getElementById('roulette-canvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      if (items.length === 0) {
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = 'bold 16px Pretendard';
-        ctx.textAlign = 'center';
-        ctx.fillText('추첨 대상이 없습니다 (명단 추가 또는 리셋 확인)', canvas.width / 2, canvas.height / 2);
-        return;
-      }
-
-      const dur = document.getElementById('marble-duration').value;
-      ctx.fillStyle = '#93c5fd';
-      ctx.font = 'bold 15px Pretendard';
-      ctx.textAlign = 'center';
-      ctx.fillText(`🔮 마블 룰렛 준비 완료 · ${dur}초 코스 (${items.length}명 대기)`, canvas.width / 2, 34);
-
-      const palette = ['#ef4444', '#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316'];
-      items.forEach((label, i) => {
-        const col = i % 6;
-        const row = Math.floor(i / 6);
-        const x = 65 + col * 64;
-        const y = 80 + row * 54;
-        ctx.beginPath();
-        ctx.arc(x, y, 17, 0, Math.PI * 2);
-        ctx.fillStyle = palette[i % palette.length];
-        ctx.fill();
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 11px Pretendard';
-        ctx.fillText(label.split(' ')[0].slice(0, 4), x, y + 4);
-      });
-
-      ctx.fillStyle = '#64748b';
-      ctx.font = '13px Pretendard';
-      ctx.fillText('회전 십자 장애물 · 병목 깔때기 · 역전 점프패드 장착됨', canvas.width / 2, canvas.height - 22);
+      return { W, trackHeight, finishY, exitLeftX, exitRightX, pins, spinners, walls, jumpPads };
     }
 
     function runMarbleRouletteRace(items) {
@@ -1908,20 +1875,20 @@
       const course = buildMarbleCourse(durSec);
       const palette = ['#ef4444', '#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316'];
 
-      // 구슬 초기 배치 (출발선 위에서 약간의 무작위 속도 부여)
       const marbles = items.map((label, i) => ({
         label,
-        x: 55 + ((i * 53) % 340) + (Math.random() - 0.5) * 14,
+        x: 55 + ((i * 53) % 340) + (Math.random() - 0.5) * 12,
         y: 45 + Math.floor(i / 6) * 28,
-        vx: (Math.random() - 0.5) * 3.2,
-        vy: Math.random() * 1.2,
+        vx: (Math.random() - 0.5) * 2.0,
+        vy: Math.random() * 0.5,
         r: 14,
         color: palette[i % palette.length],
         finishedOrder: 0
       }));
 
-      // 목표 시간(30초 또는 50초)에 맞춰 중력 미세 조정
-      const gravity = durSec === 50 ? 0.135 : 0.145;
+      // 30초 / 50초 실제 시간에 맞춘 감속 중력 및 최고 속도 제한
+      const gravity = 0.048;
+      const maxSpeedY = 3.6;
       const startTime = performance.now();
       let finishedList = [];
       let camY = 0;
@@ -1929,28 +1896,31 @@
       function step(now) {
         const elapsedSec = (now - startTime) / 1000;
         const leaderY = Math.max(...marbles.map(m => m.y));
-        const nearFinish = leaderY > course.finishY - 220 && finishedList.length === 0;
-        const timeScale = nearFinish ? 0.45 : 1.0; // 결승선 직전 슬로우 모션 반전 연출
+        const nearFinish = leaderY > course.finishY - 260 && finishedList.length === 0;
+        const timeScale = nearFinish ? 0.55 : 1.0;
 
-        // 회전 장애물 업데이트
         course.spinners.forEach(sp => { sp.angle += sp.speed * timeScale; });
 
-        // 구슬 물리 계산
         for (let i = 0; i < marbles.length; i++) {
           const m = marbles[i];
-          if (m.finishedOrder > 0) continue;
+          if (m.finishedOrder > 0) {
+            // 출구를 통과한 구슬은 아래 수집 바스켓으로 천천히 낙하 후 정지
+            if (m.y < course.trackHeight - 25) {
+              m.y += 2.0;
+              m.x += (course.W / 2 + (m.finishedOrder - 2) * 34 - m.x) * 0.08;
+            }
+            continue;
+          }
 
           m.vy += gravity * timeScale;
-          m.vx *= 0.994;
-          m.vy = Math.min(m.vy, 9.5);
+          m.vx *= 0.992;
+          m.vy = Math.min(m.vy, maxSpeedY);
           m.x += m.vx * timeScale;
           m.y += m.vy * timeScale;
 
-          // 좌우 외벽 반사
-          if (m.x - m.r < 18) { m.x = 18 + m.r; m.vx = Math.abs(m.vx) * 0.78; }
-          if (m.x + m.r > course.W - 18) { m.x = course.W - 18 - m.r; m.vx = -Math.abs(m.vx) * 0.78; }
+          if (m.x - m.r < 18) { m.x = 18 + m.r; m.vx = Math.abs(m.vx) * 0.72; }
+          if (m.x + m.r > course.W - 18) { m.x = course.W - 18 - m.r; m.vx = -Math.abs(m.vx) * 0.72; }
 
-          // 핀볼 범퍼 충돌
           for (const p of course.pins) {
             const dx = m.x - p.x;
             const dy = m.y - p.y;
@@ -1962,12 +1932,11 @@
               m.x = p.x + nx * minD;
               m.y = p.y + ny * minD;
               const dot = m.vx * nx + m.vy * ny;
-              m.vx = (m.vx - 1.75 * dot * nx) + (Math.random() - 0.5) * 1.4;
-              m.vy = (m.vy - 1.75 * dot * ny);
+              m.vx = (m.vx - 1.55 * dot * nx) + (Math.random() - 0.5) * 1.1;
+              m.vy = (m.vy - 1.55 * dot * ny) * 0.85;
             }
           }
 
-          // 병목 깔때기 벽 충돌
           for (const w of course.walls) {
             const [x1, y1, x2, y2] = w;
             const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
@@ -1984,12 +1953,11 @@
               m.x = px + nx * (m.r + 4);
               m.y = py + ny * (m.r + 4);
               const dot = m.vx * nx + m.vy * ny;
-              m.vx = (m.vx - 1.65 * dot * nx) * 0.85;
-              m.vy = (m.vy - 1.65 * dot * ny) * 0.85;
+              m.vx = (m.vx - 1.5 * dot * nx) * 0.8;
+              m.vy = (m.vy - 1.5 * dot * ny) * 0.8;
             }
           }
 
-          // 회전 십자 장애물 충돌 (강력한 반전 튕김)
           for (const sp of course.spinners) {
             for (let arm = 0; arm < 2; arm++) {
               const ang = sp.angle + arm * (Math.PI / 2);
@@ -2010,24 +1978,23 @@
                 const ny = dy / dist;
                 m.x = px + nx * (m.r + 5);
                 m.y = py + ny * (m.r + 5);
-                m.vx = nx * 6.5 + (Math.random() - 0.5) * 3;
-                m.vy = ny * 5.5 - 2.0;
+                m.vx = nx * 4.5 + (Math.random() - 0.5) * 2.0;
+                m.vy = ny * 3.8 - 1.5;
                 if (Math.random() < 0.25) playSoundEffect('bounce');
               }
             }
           }
 
-          // 반전 점프패드 발동
           for (const jp of course.jumpPads) {
             if (m.x > jp.x && m.x < jp.x + jp.w && Math.abs(m.y + m.r - jp.y) < 12 && m.vy > 0) {
               m.vy = jp.boostY;
-              m.vx += jp.boostX + (Math.random() - 0.5) * 2.5;
+              m.vx += jp.boostX + (Math.random() - 0.5) * 1.8;
               playSoundEffect('jump');
             }
           }
 
-          // 결승선 통과 판정
-          if (m.y >= course.finishY) {
+          // 출구 게이트(EXIT CHUTE) 통과 판정
+          if (m.y >= course.finishY && m.x > course.exitLeftX && m.x < course.exitRightX) {
             finishedList.push(m);
             m.finishedOrder = finishedList.length;
             if (finishedList.length === 1) {
@@ -2036,7 +2003,6 @@
           }
         }
 
-        // 구슬 간 상호 충돌 (병목 구간 밀어내기)
         for (let i = 0; i < marbles.length; i++) {
           for (let j = i + 1; j < marbles.length; j++) {
             const a = marbles[i];
@@ -2065,13 +2031,11 @@
           }
         }
 
-        // 카메라 위치 업데이트 (선두 구슬 추적)
         const activeMarbles = marbles.filter(m => m.finishedOrder === 0);
         const focusY = activeMarbles.length > 0 ? Math.max(...activeMarbles.map(m => m.y)) : course.finishY;
         const targetCamY = Math.max(0, Math.min(course.trackHeight - canvas.height, focusY - 230));
-        camY += (targetCamY - camY) * 0.12;
+        camY += (targetCamY - camY) * 0.1;
 
-        // 실시간 1~3위 현황 텍스트 표시
         const sorted = [...marbles].sort((a, b) => {
           if (a.finishedOrder && b.finishedOrder) return a.finishedOrder - b.finishedOrder;
           if (a.finishedOrder) return -1;
@@ -2081,7 +2045,6 @@
         document.getElementById('marble-live-rank').textContent =
           `⏱ ${elapsedSec.toFixed(1)}s / ${durSec}s | 1위 ${sorted[0]?.label.split(' ')[0] || '-'} · 2위 ${sorted[1]?.label.split(' ')[0] || '-'} · 3위 ${sorted[2]?.label.split(' ')[0] || '-'}`;
 
-        // 렌더링
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -2089,12 +2052,10 @@
         ctx.save();
         ctx.translate(0, -camY);
 
-        // 트랙 양쪽 외벽
         ctx.fillStyle = '#334155';
         ctx.fillRect(10, 0, 8, course.trackHeight);
         ctx.fillRect(course.W - 18, 0, 8, course.trackHeight);
 
-        // 병목 벽 그리기
         ctx.strokeStyle = '#94a3b8';
         ctx.lineWidth = 8;
         ctx.lineCap = 'round';
@@ -2105,7 +2066,6 @@
           ctx.stroke();
         });
 
-        // 핀볼 범퍼 그리기
         course.pins.forEach(p => {
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
@@ -2113,7 +2073,6 @@
           ctx.fill();
         });
 
-        // 회전 십자 장애물 그리기
         course.spinners.forEach(sp => {
           ctx.save();
           ctx.translate(sp.x, sp.y);
@@ -2132,7 +2091,6 @@
           ctx.restore();
         });
 
-        // 반전 점프패드 그리기
         course.jumpPads.forEach(jp => {
           ctx.fillStyle = '#10b981';
           ctx.fillRect(jp.x, jp.y, jp.w, jp.h);
@@ -2142,17 +2100,18 @@
           ctx.fillText('▲ JUMP ▲', jp.x + jp.w / 2, jp.y + 11);
         });
 
-        // 결승선 (체커보드)
-        for (let x = 18; x < course.W - 18; x += 16) {
-          ctx.fillStyle = ((x / 16) % 2 === 0) ? '#ffffff' : '#ef4444';
-          ctx.fillRect(x, course.finishY, 16, 12);
+        // ★ 결승 출구 게이트(EXIT) 시각 표시
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+        ctx.fillRect(course.exitLeftX, course.finishY - 40, course.exitRightX - course.exitLeftX, 130);
+        for (let x = course.exitLeftX; x < course.exitRightX; x += 12) {
+          ctx.fillStyle = ((x / 12) % 2 === 0) ? '#ffffff' : '#ef4444';
+          ctx.fillRect(x, course.finishY, 12, 10);
         }
         ctx.fillStyle = '#fbbf24';
-        ctx.font = 'bold 14px Pretendard';
+        ctx.font = 'bold 13px Pretendard';
         ctx.textAlign = 'center';
-        ctx.fillText('🏁 FINISH LINE 🏁', course.W / 2, course.finishY + 30);
+        ctx.fillText('▼ EXIT GOAL ▼', course.W / 2, course.finishY - 48);
 
-        // 구슬 그리기
         marbles.forEach(m => {
           ctx.beginPath();
           ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
@@ -2171,8 +2130,7 @@
 
         ctx.restore();
 
-        // 1등이 결승선을 통과했거나 제한시간 초과 시 종료
-        if (finishedList.length >= 1 || elapsedSec > durSec + 12) {
+        if (finishedList.length >= 1 || elapsedSec > durSec + 15) {
           if (finishedList.length === 0) recordWinner(sorted[0].label);
           isSpinning = false;
           document.getElementById('spin-btn').disabled = false;
